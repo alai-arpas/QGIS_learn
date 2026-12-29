@@ -17,10 +17,12 @@ import { DiagramWorkspace } from './components/diagrams/DiagramWorkspace';
 import { ChapterReaderView } from './components/ChapterReaderView';
 import { ExplorerView } from './components/ExplorerView';
 import { ReviewView } from './components/ReviewView';
+import { ResourcesView } from './components/ResourcesView';
 import {
   buildChapterPath,
   buildDiagramPath,
   buildExplorerPath,
+  buildResourcesPath,
   buildReviewPath,
   ROUTES,
 } from './utils/routes';
@@ -37,6 +39,7 @@ const NAV_ITEMS: { to: string; label: string; end?: boolean }[] = [
   { to: ROUTES.chaptersBase, label: 'Capitoli' },
   { to: ROUTES.explorer, label: 'Esploratore' },
   { to: ROUTES.review, label: 'Ripasso' },
+  { to: ROUTES.resources, label: 'Risorse' },
 ];
 
 const DEFAULT_DIAGRAM_ID = manifest.diagrams[0]?.id ?? 'c4-l1-context';
@@ -84,6 +87,7 @@ function ChapterRouteView({
       onOpenClass={(className) =>
         navigate(buildExplorerPath({ tab: 'classes', query: className }))
       }
+      onOpenResources={() => navigate(buildResourcesPath())}
     />
   );
 }
@@ -131,7 +135,7 @@ export default function App() {
             QGIS Learn
           </Link>
 
-          {/* Zone 2: 5 clean single-line navigation links */}
+          {/* Zone 2: Clean single-line navigation links */}
           <nav
             aria-label="Navigazione principale"
             className="hidden md:flex items-center gap-6"
@@ -226,9 +230,11 @@ export default function App() {
                 onToggleChapterComplete={handleToggleChapterComplete}
                 onOpenChapter={(id) => navigate(buildChapterPath(id))}
                 onOpenDiagram={(id) => navigate(buildDiagramPath(id))}
-                onNavigateTab={(tab) =>
-                  navigate(tab === 'explorer' ? buildExplorerPath() : buildReviewPath())
-                }
+                onNavigateTab={(tab, categoryId) => {
+                  if (tab === 'explorer') navigate(buildExplorerPath());
+                  else if (tab === 'review') navigate(buildReviewPath());
+                  else navigate(buildResourcesPath({ category: categoryId }));
+                }}
               />
             }
           />
@@ -271,6 +277,7 @@ export default function App() {
               />
             }
           />
+          <Route path={ROUTES.resources} element={<ResourcesView />} />
           <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
         </Routes>
       </main>
@@ -298,6 +305,9 @@ export default function App() {
             </Link>
             <Link to={ROUTES.review} className="hover:text-slate-900 transition-colors">
               Ripasso
+            </Link>
+            <Link to={ROUTES.resources} className="hover:text-slate-900 transition-colors">
+              Risorse
             </Link>
           </div>
         </div>

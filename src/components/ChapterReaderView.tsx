@@ -3,11 +3,21 @@ import { useSearchParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
-import { BookOpen, CheckCircle2, Circle, Code2, FolderGit2, Layers } from 'lucide-react';
+import {
+  BookOpen,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Circle,
+  Code2,
+  FolderGit2,
+  Layers,
+} from 'lucide-react';
 import {
   allDiagramsById,
   chapterMarkdownById,
   getChapterShortLabel,
+  getDiagramShortLabel,
   manifest,
 } from '../data/content';
 import { parseMarkdownDocument, slugifyHeading } from '../utils/markdown';
@@ -22,6 +32,7 @@ interface ChapterReaderViewProps {
   onToggleChapterComplete: (chapterId: string) => void;
   onOpenDiagram: (diagramId: string) => void;
   onOpenClass: (className: string) => void;
+  onOpenResources: () => void;
 }
 
 function extractTextFromChildren(children: ReactNode): string {
@@ -45,6 +56,7 @@ export function ChapterReaderView({
   onToggleChapterComplete,
   onOpenDiagram,
   onOpenClass,
+  onOpenResources,
 }: ChapterReaderViewProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const viewMode: 'document' | 'diagram' =
@@ -61,8 +73,15 @@ export function ChapterReaderView({
     setSearchParams(next, { replace: true });
   };
 
-  const chapter =
-    manifest.chapters.find((c) => c.id === activeChapterId) ?? manifest.chapters[0];
+  const chapterIndex = Math.max(
+    0,
+    manifest.chapters.findIndex((c) => c.id === activeChapterId),
+  );
+  const chapter = manifest.chapters[chapterIndex] ?? manifest.chapters[0];
+  const prevChapter = chapterIndex > 0 ? manifest.chapters[chapterIndex - 1] : null;
+  const nextChapter =
+    chapterIndex < manifest.chapters.length - 1 ? manifest.chapters[chapterIndex + 1] : null;
+
   const rawMarkdown = chapterMarkdownById[chapter.id] ?? '';
   const parsed = useMemo(() => parseMarkdownDocument(rawMarkdown), [rawMarkdown]);
   const isCompleted = completedChapterIds.includes(chapter.id);
@@ -93,40 +112,55 @@ export function ChapterReaderView({
 
   return (
     <div className="space-y-6">
-      {/* Top Toolbar: Chapter Tabs + View Mode Toggle */}
+      {/* Top Toolbar: Scalable Chapter Selector + View Mode Toggle + Completion */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div
-          role="tablist"
-          aria-label="Seleziona capitolo"
-          className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1"
-        >
-          {manifest.chapters.map((ch) => {
-            const isActive = ch.id === chapter.id;
-            const done = completedChapterIds.includes(ch.id);
-            return (
-              <button
-                key={ch.id}
-                role="tab"
-                type="button"
-                aria-selected={isActive}
-                onClick={() => handleSelectChapter(ch.id)}
-                className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
-                  isActive
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
-              >
-                <span className="font-mono">0{ch.order}</span>
-                <span>{getChapterShortLabel(ch)}</span>
-                {done && (
-                  <CheckCircle2
-                    className={`h-3.5 w-3.5 ${isActive ? 'text-emerald-400' : 'text-emerald-600'}`}
-                    aria-label="Completato"
-                  />
-                )}
-              </button>
-            );
-          })}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={!prevChapter}
+            onClick={() => prevChapter && handleSelectChapter(prevChapter.id)}
+            aria-label="Capitolo precedente"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          <div className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600/20 min-w-0">
+            <BookOpen className="h-3.5 w-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+            <label htmlFor="chapter-selector" className="sr-only">
+              Seleziona capitolo
+            </label>
+            <select
+              id="chapter-selector"
+              value={chapter.id}
+              onChange={(e) => handleSelectChapter(e.target.value)}
+              className="bg-transparent pr-2 py-0.5 text-xs font-semibold text-slate-900 focus:outline-none cursor-pointer truncate max-w-[260px] sm:max-w-none"
+            >
+              {manifest.chapters.map((ch) => {
+                const done = completedChapterIds.includes(ch.id);
+                return (
+                  <option key={ch.id} value={ch.id}>
+                    0{ch.order}. {getChapterShortLabel(ch)}
+                    {done ? ' ✓' : ''}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+
+          <button
+            type="button"
+            disabled={!nextChapter}
+            onClick={() => nextChapter && handleSelectChapter(nextChapter.id)}
+            aria-label="Capitolo successivo"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          <span className="hidden sm:inline ml-1 font-mono text-xs text-slate-500 tabular-nums whitespace-nowrap">
+            {chapter.order} / {manifest.chapters.length}
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -227,20 +261,25 @@ export function ChapterReaderView({
           {chapterDiagrams.length > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
-                {chapterDiagrams.map((diag, idx) => (
-                  <button
-                    key={diag.id}
-                    type="button"
-                    onClick={() => setEmbeddedDiagramIdx(idx)}
-                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                      idx === embeddedDiagramIdx
-                        ? 'bg-emerald-700 text-white'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    }`}
-                  >
-                    {diag.c4_level} — {diag.kind === 'sequence-flow' ? 'Sequenza' : 'Grafo C4'}
-                  </button>
-                ))}
+                {chapterDiagrams.map((diag, idx) => {
+                  const meta = manifest.diagrams.find((d) => d.id === diag.id);
+                  return (
+                    <button
+                      key={diag.id}
+                      type="button"
+                      onClick={() => setEmbeddedDiagramIdx(idx)}
+                      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                        idx === embeddedDiagramIdx
+                          ? 'bg-emerald-700 text-white'
+                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      }`}
+                    >
+                      {meta
+                        ? getDiagramShortLabel(meta)
+                        : `${diag.c4_level} — ${diag.kind === 'sequence-flow' ? 'Sequenza' : 'Grafo C4'}`}
+                    </button>
+                  );
+                })}
               </div>
               <button
                 type="button"
@@ -324,7 +363,7 @@ export function ChapterReaderView({
                         className="block w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:border-emerald-600 hover:text-emerald-800 transition-colors"
                       >
                         <div className="font-mono text-[10px] text-emerald-700">
-                          {meta.c4_level}
+                          {getDiagramShortLabel(meta)}
                         </div>
                         <div className="mt-0.5 line-clamp-2">{meta.title}</div>
                       </button>
@@ -335,104 +374,199 @@ export function ChapterReaderView({
             )}
           </aside>
 
-          {/* Markdown Article Body */}
-          <article className="rounded-xl border border-slate-200 bg-white px-6 py-7 sm:px-9 sm:py-8 min-w-0">
-            <div className="qgis-prose max-w-[74ch]">
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                rehypePlugins={[rehypeRaw]}
-                components={{
-                  h2: ({ children, ...props }) => {
-                    const text = extractTextFromChildren(children);
-                    const id = slugifyHeading(text);
-                    return (
-                      <h2 id={id} {...props}>
-                        {children}
-                      </h2>
-                    );
-                  },
-                  h3: ({ children, ...props }) => {
-                    const text = extractTextFromChildren(children);
-                    const id = slugifyHeading(text);
-                    return (
-                      <h3 id={id} {...props}>
-                        {children}
-                      </h3>
-                    );
-                  },
-                  table: ({ children, ...props }) => (
-                    <div className="overflow-x-auto my-4">
-                      <table {...props}>{children}</table>
-                    </div>
-                  ),
-                  a: ({ href, children, ...props }) => {
-                    // Intercept local links to diagram JSON files and open interactive view directly
-                    if (href && href.includes('diagrams/') && href.endsWith('.json')) {
-                      const matched = manifest.diagrams.find((d) =>
-                        d.file.endsWith(href.replace(/^docs\//, '')),
+          {/* Markdown Article Body + Prev/Next Footer */}
+          <div className="space-y-4 min-w-0">
+            <article className="rounded-xl border border-slate-200 bg-white px-6 py-7 sm:px-9 sm:py-8 min-w-0">
+              <div className="qgis-prose max-w-[74ch]">
+                <ReactMarkdown
+                  remarkPlugins={[remarkGfm]}
+                  rehypePlugins={[rehypeRaw]}
+                  components={{
+                    h2: ({ children, ...props }) => {
+                      const text = extractTextFromChildren(children);
+                      const id = slugifyHeading(text);
+                      return (
+                        <h2 id={id} {...props}>
+                          {children}
+                        </h2>
                       );
-                      if (matched) {
+                    },
+                    h3: ({ children, ...props }) => {
+                      const text = extractTextFromChildren(children);
+                      const id = slugifyHeading(text);
+                      return (
+                        <h3 id={id} {...props}>
+                          {children}
+                        </h3>
+                      );
+                    },
+                    table: ({ children, ...props }) => (
+                      <div className="overflow-x-auto my-4">
+                        <table {...props}>{children}</table>
+                      </div>
+                    ),
+                    a: ({ href, children, ...props }) => {
+                      // Intercept local links to diagram JSON files
+                      if (href && href.includes('diagrams/') && href.endsWith('.json')) {
+                        const cleaned = href.replace(/^\.?\//, '').replace(/^docs\//, '');
+                        const matched = manifest.diagrams.find((d) =>
+                          d.file.endsWith(cleaned),
+                        );
+                        if (matched) {
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => onOpenDiagram(matched.id)}
+                              className="inline font-medium text-emerald-700 underline decoration-emerald-300 underline-offset-2 hover:text-emerald-900"
+                            >
+                              {children}
+                            </button>
+                          );
+                        }
+                      }
+                      // Intercept local links to risorse_ufficiali.md
+                      if (href && href.includes('risorse_ufficiali.md')) {
                         return (
                           <button
                             type="button"
-                            onClick={() => onOpenDiagram(matched.id)}
+                            onClick={onOpenResources}
                             className="inline font-medium text-emerald-700 underline decoration-emerald-300 underline-offset-2 hover:text-emerald-900"
                           >
                             {children}
                           </button>
                         );
                       }
-                    }
-                    return (
-                      <a
-                        href={href}
-                        className="font-medium text-emerald-700 underline decoration-emerald-300 underline-offset-2 hover:text-emerald-900"
-                        {...props}
-                      >
-                        {children}
-                      </a>
-                    );
-                  },
-                  code: ({ className, children, ...props }) => {
-                    const text = String(children).replace(/\n$/, '');
-                    if (className === 'language-mermaid') {
-                      const fallbackDiagramId = chapter.diagram_ids[0];
+                      // Intercept local links to sibling chapter markdown files
+                      if (href && href.endsWith('.md')) {
+                        const fileName = href.split('/').pop() ?? '';
+                        const targetChapter = manifest.chapters.find((c) =>
+                          c.file.endsWith(`/${fileName}`),
+                        );
+                        if (targetChapter) {
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => handleSelectChapter(targetChapter.id)}
+                              className="inline font-medium text-emerald-700 underline decoration-emerald-300 underline-offset-2 hover:text-emerald-900"
+                            >
+                              {children}
+                            </button>
+                          );
+                        }
+                      }
+                      const isExternal = Boolean(href && /^https?:\/\//i.test(href));
                       return (
-                        <MermaidBlock
-                          code={text}
-                          onOpenInteractive={
-                            fallbackDiagramId
-                              ? () => onOpenDiagram(fallbackDiagramId)
-                              : undefined
-                          }
-                        />
-                      );
-                    }
-                    // Cross-link known C++ class names directly to Class Explorer
-                    if (!className && knownClassNames.has(text)) {
-                      return (
-                        <button
-                          type="button"
-                          onClick={() => onOpenClass(text)}
-                          title={`Apri scheda classe ${text}`}
-                          className="inline rounded border border-emerald-200 bg-emerald-50/70 px-1.5 py-0.5 font-mono text-[0.84em] text-emerald-900 hover:border-emerald-500 hover:bg-emerald-100/70 transition-colors"
+                        <a
+                          href={href}
+                          target={isExternal ? '_blank' : undefined}
+                          rel={isExternal ? 'noopener noreferrer' : undefined}
+                          className="font-medium text-emerald-700 underline decoration-emerald-300 underline-offset-2 hover:text-emerald-900"
+                          {...props}
                         >
-                          {text}
-                        </button>
+                          {children}
+                        </a>
                       );
-                    }
-                    return (
-                      <code className={className} {...props}>
-                        {children}
-                      </code>
-                    );
-                  },
-                }}
-              >
-                {parsed.body}
-              </ReactMarkdown>
-            </div>
-          </article>
+                    },
+                    code: ({ className, children, ...props }) => {
+                      const text = String(children).replace(/\n$/, '');
+                      if (className === 'language-mermaid') {
+                        const fallbackDiagramId = chapter.diagram_ids[0];
+                        return (
+                          <MermaidBlock
+                            code={text}
+                            onOpenInteractive={
+                              fallbackDiagramId
+                                ? () => onOpenDiagram(fallbackDiagramId)
+                                : undefined
+                            }
+                          />
+                        );
+                      }
+                      // Cross-link known C++ class names directly to Class Explorer
+                      if (!className && knownClassNames.has(text)) {
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => onOpenClass(text)}
+                            title={`Apri scheda classe ${text}`}
+                            className="inline rounded border border-emerald-200 bg-emerald-50/70 px-1.5 py-0.5 font-mono text-[0.84em] text-emerald-900 hover:border-emerald-500 hover:bg-emerald-100/70 transition-colors"
+                          >
+                            {text}
+                          </button>
+                        );
+                      }
+                      return (
+                        <code className={className} {...props}>
+                          {children}
+                        </code>
+                      );
+                    },
+                  }}
+                >
+                  {parsed.body}
+                </ReactMarkdown>
+              </div>
+            </article>
+
+            {/* Sequential Chapter Footer Navigation */}
+            <nav
+              aria-label="Navigazione capitoli precedente e successivo"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+            >
+              {prevChapter ? (
+                <button
+                  type="button"
+                  onClick={() => handleSelectChapter(prevChapter.id)}
+                  className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4 text-left hover:border-emerald-600 transition-colors"
+                >
+                  <ChevronLeft
+                    className="h-4 w-4 text-slate-400 group-hover:text-emerald-700 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[11px] text-slate-500">Capitolo precedente</div>
+                    <div className="mt-0.5 text-sm font-semibold text-slate-900 group-hover:text-emerald-800 truncate">
+                      0{prevChapter.order}. {getChapterShortLabel(prevChapter)}
+                    </div>
+                  </div>
+                </button>
+              ) : (
+                <div />
+              )}
+
+              {nextChapter ? (
+                <button
+                  type="button"
+                  onClick={() => handleSelectChapter(nextChapter.id)}
+                  className="group flex items-center justify-end gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4 text-right hover:border-emerald-600 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="text-[11px] text-slate-500">Capitolo successivo</div>
+                    <div className="mt-0.5 text-sm font-semibold text-slate-900 group-hover:text-emerald-800 truncate">
+                      0{nextChapter.order}. {getChapterShortLabel(nextChapter)}
+                    </div>
+                  </div>
+                  <ChevronRight
+                    className="h-4 w-4 text-slate-400 group-hover:text-emerald-700 shrink-0"
+                    aria-hidden="true"
+                  />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onOpenResources}
+                  className="group flex items-center justify-end gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4 text-right hover:border-emerald-600 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="text-[11px] text-slate-500">Percorso completato</div>
+                    <div className="mt-0.5 text-sm font-semibold text-emerald-800 truncate">
+                      Esplora le Risorse Ufficiali →
+                    </div>
+                  </div>
+                </button>
+              )}
+            </nav>
+          </div>
         </div>
       )}
     </div>

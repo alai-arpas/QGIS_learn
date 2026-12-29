@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react';
+import { ArrowUp, ChevronRight, Layers } from 'lucide-react';
 import { allDiagramsById, getDiagramShortLabel, manifest } from '../../data/content';
 import { buildDiagramBreadcrumb } from '../../utils/c4Layout';
 import { C4GraphViewer } from './C4GraphViewer';
@@ -21,27 +21,44 @@ export function DiagramWorkspace({
 }: DiagramWorkspaceProps) {
   const diagram = allDiagramsById[activeDiagramId] ?? allDiagramsById['c4-l1-context'];
   const breadcrumbs = buildDiagramBreadcrumb(diagram.id, manifest.diagrams);
+  const currentRegistryEntry = manifest.diagrams.find((d) => d.id === diagram.id);
+  const parentDiagramId = currentRegistryEntry?.parent_diagram_id ?? null;
+
+  const overviewDiagrams = manifest.diagrams.filter(
+    (d) => d.c4_level === 'L1-Context' || d.c4_level === 'L2-Container',
+  );
+  const componentDiagrams = manifest.diagrams.filter(
+    (d) => d.c4_level === 'L3-Component' && d.kind === 'c4-graph',
+  );
+  const sequenceDiagrams = manifest.diagrams.filter((d) => d.kind === 'sequence-flow');
 
   return (
     <section className="space-y-5">
-      {/* Header + Breadcrumb */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <nav aria-label="Breadcrumb livelli C4" className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+      {/* Header + Breadcrumb + Scalable Grouped Selector */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <nav
+            aria-label="Breadcrumb livelli C4"
+            className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500"
+          >
             {breadcrumbs.map((entry, index) => {
               const isLast = index === breadcrumbs.length - 1;
               return (
                 <span key={entry.id} className="inline-flex items-center gap-1.5">
-                  {index > 0 && <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />}
+                  {index > 0 && (
+                    <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  )}
                   {isLast ? (
-                    <span className="font-semibold text-emerald-800">{entry.c4_level}</span>
+                    <span className="font-semibold text-emerald-800">
+                      {getDiagramShortLabel(entry)}
+                    </span>
                   ) : (
                     <button
                       type="button"
                       onClick={() => onSelectDiagram(entry.id, null)}
                       className="hover:text-slate-900 hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded"
                     >
-                      {entry.c4_level}
+                      {getDiagramShortLabel(entry)}
                     </button>
                   )}
                 </span>
@@ -59,31 +76,53 @@ export function DiagramWorkspace({
           <p className="mt-1 text-sm text-slate-600 max-w-3xl">{diagram.subtitle}</p>
         </div>
 
-        {/* Diagram selector strip */}
-        <div
-          role="tablist"
-          aria-label="Seleziona diagramma C4"
-          className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1"
-        >
-          {manifest.diagrams.map((entry) => {
-            const isSelected = entry.id === diagram.id;
-            return (
-              <button
-                key={entry.id}
-                role="tab"
-                type="button"
-                aria-selected={isSelected}
-                onClick={() => onSelectDiagram(entry.id, null)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
-                  isSelected
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
-              >
-                {getDiagramShortLabel(entry)}
-              </button>
-            );
-          })}
+        {/* Grouped Diagram Selector + Parent Jump */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {parentDiagramId && (
+            <button
+              type="button"
+              onClick={() => onSelectDiagram(parentDiagramId, null)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            >
+              <ArrowUp className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+              <span>Livello superiore</span>
+            </button>
+          )}
+
+          <div className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600/20">
+            <Layers className="h-3.5 w-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+            <label htmlFor="diagram-selector" className="sr-only">
+              Seleziona diagramma C4 o sequenza
+            </label>
+            <select
+              id="diagram-selector"
+              value={diagram.id}
+              onChange={(e) => onSelectDiagram(e.target.value, null)}
+              className="bg-transparent pr-2 py-0.5 text-xs font-semibold text-slate-900 focus:outline-none cursor-pointer"
+            >
+              <optgroup label="Architettura Generale (L1–L2)">
+                {overviewDiagrams.map((entry) => (
+                  <option key={entry.id} value={entry.id}>
+                    {getDiagramShortLabel(entry)}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="C4 Livello 3 — Componenti">
+                {componentDiagrams.map((entry) => (
+                  <option key={entry.id} value={entry.id}>
+                    {getDiagramShortLabel(entry)}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Sequenze Interattive Step-by-Step">
+                {sequenceDiagrams.map((entry) => (
+                  <option key={entry.id} value={entry.id}>
+                    {getDiagramShortLabel(entry)}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          </div>
         </div>
       </div>
 

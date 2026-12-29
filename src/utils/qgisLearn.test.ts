@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { C4GraphDiagram, Manifest } from '../../docs/types';
+import type { C4GraphDiagram, Manifest, SequenceFlowDiagram } from '../../docs/types';
 import {
   buildDiagramBreadcrumb,
   computeC4GraphLayout,
@@ -11,10 +11,12 @@ import {
   type LayoutRect,
 } from './c4Layout';
 import { parseMarkdownDocument, slugifyHeading } from './markdown';
+import { parseOfficialResources } from './resources';
 import {
   buildChapterPath,
   buildDiagramPath,
   buildExplorerPath,
+  buildResourcesPath,
   buildReviewPath,
 } from './routes';
 import {
@@ -33,6 +35,13 @@ const c4Diagrams: C4GraphDiagram[] = manifest.diagrams
   .filter((d) => d.kind === 'c4-graph')
   .map((d) => JSON.parse(fs.readFileSync(path.join(rootDir, d.file), 'utf8')) as C4GraphDiagram);
 
+const sequenceDiagrams: SequenceFlowDiagram[] = manifest.diagrams
+  .filter((d) => d.kind === 'sequence-flow')
+  .map(
+    (d) =>
+      JSON.parse(fs.readFileSync(path.join(rootDir, d.file), 'utf8')) as SequenceFlowDiagram,
+  );
+
 function rectsOverlap(a: LayoutRect, b: LayoutRect): boolean {
   return (
     a.x < b.x + b.width &&
@@ -42,8 +51,8 @@ function rectsOverlap(a: LayoutRect, b: LayoutRect): boolean {
   );
 }
 
-test('C4 layout produces zero overlapping nodes and zero overlapping boundaries across all diagrams and views', () => {
-  assert.ok(c4Diagrams.length >= 4, 'Should include L1, L2, L3 Core & Bridges, and L3 Data Model');
+test('C4 layout produces zero overlapping nodes and zero overlapping boundaries across all 9 C4 diagrams and views', () => {
+  assert.ok(c4Diagrams.length >= 9, 'Should include all 9 C4 graph diagrams');
   for (const diagram of c4Diagrams) {
     const viewIds = diagram.available_views?.map((v) => v.id) ?? ['all'];
     for (const viewId of viewIds) {
@@ -77,6 +86,19 @@ test('C4 layout produces zero overlapping nodes and zero overlapping boundaries 
   }
 });
 
+test('All sequence-flow diagrams have valid participant references and contiguous step order', () => {
+  assert.ok(sequenceDiagrams.length >= 2, 'Should include bootstrap and rendering sequences');
+  for (const seq of sequenceDiagrams) {
+    const participantIds = new Set(seq.participants.map((p) => p.id));
+    assert.ok(seq.steps.length >= 5, `${seq.id} should have steps`);
+    seq.steps.forEach((step, idx) => {
+      assert.equal(step.order, idx + 1, `${seq.id} step order should be contiguous`);
+      assert.ok(participantIds.has(step.from), `${seq.id} step ${step.order} has unknown from`);
+      assert.ok(participantIds.has(step.to), `${seq.id} step ${step.order} has unknown to`);
+    });
+  }
+});
+
 test('C4 L2 places boundaries in canonical architectural stack order (domain above core above external)', () => {
   const l2 = c4Diagrams.find((d) => d.id === 'c4-l2-containers');
   assert.ok(l2);
@@ -104,35 +126,50 @@ test('filterC4Diagram filters headless view in C4 L2 without UI containers', () 
   }
 });
 
-test('buildDiagramBreadcrumb walks parent_diagram_id from L3 up to L1', () => {
-  const trail = buildDiagramBreadcrumb('c4-l3-data-model-providers', manifest.diagrams);
+test('buildDiagramBreadcrumb walks nested parent_diagram_id up to L1', () => {
+  const trail = buildDiagramBreadcrumb('c4-l3-rendering-sequence', manifest.diagrams);
   assert.deepEqual(
     trail.map((d) => d.id),
-    ['c4-l1-context', 'c4-l2-containers', 'c4-l3-data-model-providers'],
+    ['c4-l1-context', 'c4-l2-containers', 'c4-l3-rendering-2d', 'c4-l3-rendering-sequence'],
   );
 });
 
-test('findDiagramTargetForEntity resolves modules to L2 and classes to L3 nodes', () => {
+test('findDiagramTargetForEntity resolves modules to L2 and classes across Chapters 01–08 to L3 nodes', () => {
   const coreModule = findDiagramTargetForEntity(c4Diagrams, { moduleId: 'qgis_analysis' });
   assert.deepEqual(coreModule, { diagramId: 'c4-l2-containers', nodeId: 'qgis_analysis' });
 
-  const geomClass = findDiagramTargetForEntity(c4Diagrams, { className: 'QgsGeometry' });
-  assert.deepEqual(geomClass, {
+  assert.deepEqual(findDiagramTargetForEntity(c4Diagrams, { className: 'QgsGeometry' }), {
     diagramId: 'c4-l3-data-model-providers',
     nodeId: 'qgs-geometry',
   });
-
-  const featureClass = findDiagramTargetForEntity(c4Diagrams, { className: 'QgsFeature' });
-  assert.deepEqual(featureClass, {
+  assert.deepEqual(findDiagramTargetForEntity(c4Diagrams, { className: 'QgsFeature' }), {
     diagramId: 'c4-l3-data-model-providers',
     nodeId: 'qgs-feature',
   });
-
-  const iterClass = findDiagramTargetForEntity(c4Diagrams, { className: 'QgsFeatureIterator' });
-  assert.deepEqual(iterClass, {
+  assert.deepEqual(findDiagramTargetForEntity(c4Diagrams, { className: 'QgsFeatureIterator' }), {
     diagramId: 'c4-l3-data-model-providers',
     nodeId: 'feature-iterator',
   });
+  assert.equal(
+    findDiagramTargetForEntity(c4Diagrams, { className: 'QgsLabelingEngine' })?.diagramId,
+    'c4-l3-rendering-2d',
+  );
+  assert.equal(
+    findDiagramTargetForEntity(c4Diagrams, { className: 'QgsPythonUtilsImpl' })?.diagramId,
+    'c4-l3-pyqgis-plugins',
+  );
+  assert.equal(
+    findDiagramTargetForEntity(c4Diagrams, { className: 'QgsNativeAlgorithms' })?.diagramId,
+    'c4-l3-processing-analysis',
+  );
+  assert.equal(
+    findDiagramTargetForEntity(c4Diagrams, { className: 'QgsFrameGraph' })?.diagramId,
+    'c4-l3-3d-and-server',
+  );
+  assert.equal(
+    findDiagramTargetForEntity(c4Diagrams, { className: 'QgsRenderChecker' })?.diagramId,
+    'c4-l3-build-and-testing',
+  );
 });
 
 test('route builders generate clean URLs and query strings', () => {
@@ -153,23 +190,35 @@ test('route builders generate clean URLs and query strings', () => {
     buildExplorerPath({ tab: 'modules', layer: 'core' }),
     '/esploratore?tab=modules&layer=core',
   );
-  assert.equal(
-    buildReviewPath({ tab: 'glossary' }),
-    '/ripasso?tab=glossary',
-  );
+  assert.equal(buildReviewPath({ tab: 'glossary' }), '/ripasso?tab=glossary');
+  assert.equal(buildResourcesPath({ category: 'osgeo', query: 'gdal' }), '/risorse?cat=osgeo&q=gdal');
 });
 
-test('parseMarkdownDocument parses YAML frontmatter and extracts headings without code fences', () => {
-  const raw = fs.readFileSync(
-    path.join(rootDir, 'docs/03_data_providers_e_modello_dati.md'),
-    'utf8',
-  );
-  const parsed = parseMarkdownDocument(raw);
-  assert.equal(parsed.frontmatter.id, '03-data-providers-e-modello-dati');
-  assert.ok(Array.isArray(parsed.frontmatter.key_classes));
-  assert.ok(parsed.headings.length >= 5);
-  assert.equal(parsed.body.startsWith('---'), false);
+test('parseMarkdownDocument parses all 8 chapters cleanly without raw frontmatter', () => {
+  assert.equal(manifest.chapters.length, 8);
+  for (const chapter of manifest.chapters) {
+    const raw = fs.readFileSync(path.join(rootDir, chapter.file), 'utf8');
+    const parsed = parseMarkdownDocument(raw);
+    assert.equal(parsed.frontmatter.id, chapter.id);
+    assert.ok(parsed.headings.length >= 4, `${chapter.id} should have section headings`);
+    assert.equal(parsed.body.startsWith('---'), false, `${chapter.id} frontmatter should be stripped`);
+  }
   assert.equal(slugifyHeading('5.1 `src/core` — Il cuore di QGIS'), '51-srccore-il-cuore-di-qgis');
+});
+
+test('parseOfficialResources parses all 4 categories and valid https URLs from docs/risorse_ufficiali.md', () => {
+  const raw = fs.readFileSync(path.join(rootDir, 'docs/risorse_ufficiali.md'), 'utf8');
+  const categories = parseOfficialResources(raw);
+  assert.equal(categories.length, 4);
+  const totalLinks = categories.reduce((sum, cat) => sum + cat.items.length, 0);
+  assert.ok(totalLinks >= 45, `Expected at least 45 official links, got ${totalLinks}`);
+  for (const cat of categories) {
+    for (const item of cat.items) {
+      assert.ok(item.url.startsWith('https://'), `Invalid URL: ${item.url}`);
+      assert.ok(item.name.length > 0);
+      assert.ok(item.hostname.length > 0);
+    }
+  }
 });
 
 test('studyProgress persists and toggles chapter & flashcard state cleanly', () => {

@@ -1,5 +1,16 @@
-import { ArrowRight, BookOpen, CheckCircle2, Circle, Compass, GitBranch, Layers } from 'lucide-react';
-import { getDiagramShortLabel, manifest } from '../data/content';
+import { useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Circle,
+  Compass,
+  ExternalLink,
+  GitBranch,
+  Layers,
+} from 'lucide-react';
+import { getDiagramShortLabel, manifest, officialResourcesMarkdown } from '../data/content';
+import { parseOfficialResources } from '../utils/resources';
 import { computeCompletionPercent, type StudyProgressState } from '../utils/studyProgress';
 
 interface LearningPathViewProps {
@@ -7,8 +18,10 @@ interface LearningPathViewProps {
   onToggleChapterComplete: (chapterId: string) => void;
   onOpenChapter: (chapterId: string) => void;
   onOpenDiagram: (diagramId: string) => void;
-  onNavigateTab: (tab: 'explorer' | 'review') => void;
+  onNavigateTab: (tab: 'explorer' | 'review' | 'resources', categoryId?: string) => void;
 }
+
+type DiagramFilter = 'all' | 'overview' | 'components' | 'sequence';
 
 export function LearningPathView({
   progress,
@@ -17,6 +30,8 @@ export function LearningPathView({
   onOpenDiagram,
   onNavigateTab,
 }: LearningPathViewProps) {
+  const [diagramFilter, setDiagramFilter] = useState<DiagramFilter>('all');
+
   const completedCount = manifest.chapters.filter((ch) =>
     progress.completedChapterIds.includes(ch.id),
   ).length;
@@ -32,6 +47,40 @@ export function LearningPathView({
       (c) => [c.id, `0${c.order}. ${c.title}`] as [string, string],
     ),
   ]);
+
+  const resourceCategories = useMemo(
+    () => parseOfficialResources(officialResourcesMarkdown),
+    [],
+  );
+  const totalResources = useMemo(
+    () => resourceCategories.reduce((sum, c) => sum + c.items.length, 0),
+    [resourceCategories],
+  );
+
+  const overviewCount = manifest.diagrams.filter(
+    (d) => d.c4_level === 'L1-Context' || d.c4_level === 'L2-Container',
+  ).length;
+  const componentCount = manifest.diagrams.filter(
+    (d) => d.c4_level === 'L3-Component' && d.kind === 'c4-graph',
+  ).length;
+  const sequenceCount = manifest.diagrams.filter((d) => d.kind === 'sequence-flow').length;
+
+  const visibleDiagrams = useMemo(() => {
+    switch (diagramFilter) {
+      case 'overview':
+        return manifest.diagrams.filter(
+          (d) => d.c4_level === 'L1-Context' || d.c4_level === 'L2-Container',
+        );
+      case 'components':
+        return manifest.diagrams.filter(
+          (d) => d.c4_level === 'L3-Component' && d.kind === 'c4-graph',
+        );
+      case 'sequence':
+        return manifest.diagrams.filter((d) => d.kind === 'sequence-flow');
+      default:
+        return manifest.diagrams;
+    }
+  }, [diagramFilter]);
 
   return (
     <div className="space-y-10">
@@ -53,11 +102,11 @@ export function LearningPathView({
           </h1>
 
           <p className="mt-3 text-base leading-relaxed text-slate-600">
-            Esplora i moduli headless, le librerie grafiche, il ciclo di bootstrap da{' '}
+            Percorso completo in {manifest.chapters.length} capitoli: da{' '}
             <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm text-slate-800">
               main.cpp
             </code>{' '}
-            e la catena dei Bridge tramite diagrammi C4 navigabili, capitoli annotati e schede di ripasso.
+            e <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm text-slate-800">qgis_core</code> fino a Data Provider, Rendering 2D/PAL, PyQGIS, Processing, 3D, Server e Build CMake/CTest.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -141,7 +190,7 @@ export function LearningPathView({
 
       {/* Interactive Diagrams Quick Access */}
       <section aria-labelledby="diagrams-heading" className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-2">
+        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
             <h2
               id="diagrams-heading"
@@ -151,13 +200,42 @@ export function LearningPathView({
             </h2>
             <p className="mt-0.5 text-sm text-slate-600">
               Naviga dai contesti esterni fino ai componenti interni di{' '}
-              <code className="font-mono text-xs text-slate-800">qgis_core</code> e al ciclo di avvio passo-passo.
+              <code className="font-mono text-xs text-slate-800">qgis_core</code>, rendering parallelo, PyQGIS, Processing, 3D, Server e Build/Test.
             </p>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Filtra diagrammi per categoria"
+            className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-slate-200/70 p-1 self-start"
+          >
+            {(
+              [
+                { id: 'all', label: `Tutti (${manifest.diagrams.length})` },
+                { id: 'overview', label: `L1–L2 (${overviewCount})` },
+                { id: 'components', label: `L3 Componenti (${componentCount})` },
+                { id: 'sequence', label: `Sequenze (${sequenceCount})` },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={diagramFilter === opt.id}
+                onClick={() => setDiagramFilter(opt.id)}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  diagramFilter === opt.id
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {manifest.diagrams.map((entry) => (
+          {visibleDiagrams.map((entry) => (
             <button
               key={entry.id}
               type="button"
@@ -200,7 +278,7 @@ export function LearningPathView({
               id="chapters-heading"
               className="font-display text-xl font-semibold text-slate-900"
             >
-              Mappa del Percorso — Capitoli Disponibili
+              Mappa del Percorso — Tutti gli {manifest.chapters.length} Capitoli
             </h2>
             <p className="mt-0.5 text-sm text-slate-600">
               Lo stato di completamento viene salvato automaticamente nel browser.
@@ -314,61 +392,130 @@ export function LearningPathView({
         </div>
       </section>
 
-      {/* Planned Roadmap */}
-      <section aria-labelledby="roadmap-heading" className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2
-              id="roadmap-heading"
-              className="font-display text-lg font-semibold text-slate-900"
-            >
-              Roadmap dei Prossimi Capitoli
-            </h2>
-            <p className="mt-0.5 text-sm text-slate-600">
-              Capitoli pianificati nel dataset{' '}
-              <code className="font-mono text-xs text-slate-700">manifest.json</code> con dipendenze didattiche.
-            </p>
-          </div>
-          <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-500">
-            <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{manifest.planned_chapters.length} in programma</span>
-          </div>
-        </div>
-
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <ul className="divide-y divide-slate-200">
-            {manifest.planned_chapters.map((planned) => (
-              <li
-                key={planned.id}
-                className="flex flex-col gap-1.5 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+      {/* Planned Roadmap (only when pending chapters exist) OR Official Resources Directory */}
+      {manifest.planned_chapters.length > 0 ? (
+        <section aria-labelledby="roadmap-heading" className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2
+                id="roadmap-heading"
+                className="font-display text-lg font-semibold text-slate-900"
               >
-                <div className="flex items-baseline gap-3 min-w-0">
-                  <span className="font-mono text-xs font-semibold text-slate-400 tabular-nums shrink-0">
-                    0{planned.order}.
-                  </span>
-                  <span className="text-sm font-medium text-slate-800 truncate">
-                    {planned.title}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-slate-500 shrink-0 pl-7 sm:pl-0">
-                  <GitBranch className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                  <span>
-                    Prerequisito:{' '}
-                    {planned.prerequisites
-                      .map((p) => {
-                        const match = p.match(/^(\d+)/);
-                        return match ? `Cap. ${match[1]}` : p;
-                      })
-                      .join(', ')}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>{planned.order === 3 ? 'Prossimo' : 'Pianificato'}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+                Roadmap dei Prossimi Capitoli
+              </h2>
+              <p className="mt-0.5 text-sm text-slate-600">
+                Capitoli pianificati nel dataset{' '}
+                <code className="font-mono text-xs text-slate-700">manifest.json</code> con dipendenze didattiche.
+              </p>
+            </div>
+            <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-500">
+              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{manifest.planned_chapters.length} in programma</span>
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <ul className="divide-y divide-slate-200">
+              {manifest.planned_chapters.map((planned) => (
+                <li
+                  key={planned.id}
+                  className="flex flex-col gap-1.5 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex items-baseline gap-3 min-w-0">
+                    <span className="font-mono text-xs font-semibold text-slate-400 tabular-nums shrink-0">
+                      0{planned.order}.
+                    </span>
+                    <span className="text-sm font-medium text-slate-800 truncate">
+                      {planned.title}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-slate-500 shrink-0 pl-7 sm:pl-0">
+                    <GitBranch className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                    <span>
+                      Prerequisito:{' '}
+                      {planned.prerequisites
+                        .map((p) => {
+                          const match = p.match(/^(\d+)/);
+                          return match ? `Cap. ${match[1]}` : p;
+                        })
+                        .join(', ')}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : (
+        resourceCategories.length > 0 && (
+          <section aria-labelledby="resources-heading" className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2
+                  id="resources-heading"
+                  className="font-display text-xl font-semibold text-slate-900"
+                >
+                  Risorse Ufficiali e Documentazione di Riferimento
+                </h2>
+                <p className="mt-0.5 text-sm text-slate-600">
+                  {totalResources} link ufficiali curati da{' '}
+                  <code className="font-mono text-xs text-slate-700">
+                    docs/risorse_ufficiali.md
+                  </code>{' '}
+                  su QGIS, Qt 6, OSGeo e toolchain C++20.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('resources')}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-900 hover:underline whitespace-nowrap"
+              >
+                <span>Apri tutte le risorse</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {resourceCategories.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => onNavigateTab('resources', cat.id)}
+                  className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 text-left hover:border-emerald-600 hover:shadow-xs transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                      <span className="font-mono font-medium text-emerald-800 tabular-nums">
+                        {cat.items.length} link
+                      </span>
+                      <ExternalLink
+                        className="h-3.5 w-3.5 text-slate-400 group-hover:text-emerald-700"
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <h3 className="mt-2 font-display text-sm font-semibold text-slate-900 group-hover:text-emerald-800 leading-snug">
+                      {cat.shortLabel}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600 line-clamp-2">
+                      {cat.items
+                        .slice(0, 3)
+                        .map((i) => i.name)
+                        .join(' · ')}
+                    </p>
+                  </div>
+                  <div className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                    <span>Esplora categoria</span>
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        )
+      )}
     </div>
   );
 }

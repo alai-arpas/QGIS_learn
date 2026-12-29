@@ -4,6 +4,7 @@ export const ROUTES = {
   chaptersBase: '/capitoli',
   explorer: '/esploratore',
   review: '/ripasso',
+  resources: '/risorse',
 } as const;
 
 export function buildDiagramPath(diagramId: string, nodeId?: string | null): string {
@@ -50,4 +51,18 @@ export function buildReviewPath(options?: {
   }
   const qs = params.toString();
   return qs ? `${ROUTES.review}?${qs}` : ROUTES.review;
+}
+
+export function buildResourcesPath(options?: {
+  category?: string;
+  query?: string;
+}): string {
+  if (!options) return ROUTES.resources;
+  const params = new URLSearchParams();
+  if (options.category && options.category !== 'all') {
+    params.set('cat', options.category);
+  }
+  if (options.query) params.set('q', options.query);
+  const qs = params.toString();
+  return qs ? `${ROUTES.resources}?${qs}` : ROUTES.resources;
 }

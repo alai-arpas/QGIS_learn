@@ -274,7 +274,7 @@ export function ReviewView({
                 <h3 className="font-display text-xs font-semibold text-slate-900 mb-3">
                   Elenco schede ({filteredCards.length})
                 </h3>
-                <ul className="space-y-1.5">
+                <ul className="space-y-1.5 max-h-[420px] overflow-y-auto pr-1">
                   {filteredCards.map((fc, idx) => {
                     const isCurrent = idx === safeIndex;
                     const mastered = masteredFlashcardIds.includes(fc.id);

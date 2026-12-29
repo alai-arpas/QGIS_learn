@@ -52,6 +52,11 @@ for (const chapter of manifest.chapters) {
 
 export const chapterMarkdownById: Record<string, string> = chapterMdMap;
 
+const resourcesEntry = Object.entries(rawChapterModules).find(([modPath]) =>
+  modPath.endsWith('/risorse_ufficiali.md'),
+);
+export const officialResourcesMarkdown: string = resourcesEntry ? resourcesEntry[1] : '';
+
 export function getDiagramShortLabel(entry: DiagramRegistryEntry): string {
   const known: Record<string, string> = {
     'c4-l1-context': 'L1 Contesto',
@@ -59,6 +64,12 @@ export function getDiagramShortLabel(entry: DiagramRegistryEntry): string {
     'c4-l3-core-bridges': 'L3 Core & Bridge',
     'c4-l3-bootstrap-sequence': 'L3 Sequenza Avvio',
     'c4-l3-data-model-providers': 'L3 Data Model & Providers',
+    'c4-l3-rendering-2d': 'L3 Rendering 2D & PAL',
+    'c4-l3-rendering-sequence': 'L3 Sequenza Rendering',
+    'c4-l3-pyqgis-plugins': 'L3 PyQGIS & Plugin',
+    'c4-l3-processing-analysis': 'L3 Processing & CLI',
+    'c4-l3-3d-and-server': 'L3 QGIS 3D & Server',
+    'c4-l3-build-and-testing': 'L3 Build & Test',
   };
   if (known[entry.id]) return known[entry.id];
 
@@ -71,9 +82,17 @@ export function getDiagramShortLabel(entry: DiagramRegistryEntry): string {
 }
 
 export function getChapterShortLabel(chapter: ChapterMeta): string {
-  const cleaned = chapter.title
-    .replace(/^Panoramica del Repository QGIS e Architettura Generale$/i, 'Panoramica Repository')
-    .replace(/^Ciclo di Avvio, Singleton\/Registry e Fondamenti di qgis_core$/i, 'Avvio e Fondamenti Core')
-    .replace(/^Data Providers, QgsMapLayer, Feature e Geometrie$/i, 'Data Providers e Modello Dati');
-  return cleaned.length > 30 ? `${cleaned.slice(0, 28).trim()}…` : cleaned;
+  const known: Record<string, string> = {
+    '01-panoramica-repository': 'Panoramica Repository',
+    '02-avvio-e-fondamenti-core': 'Avvio e Fondamenti Core',
+    '03-data-providers-e-modello-dati': 'Data Providers e Modello Dati',
+    '04-rendering-2d-e-mapcanvas': 'Rendering 2D, PAL e MapCanvas',
+    '05-bindings-pyqgis-e-plugin': 'Bindings PyQGIS e Plugin',
+    '06-analysis-processing-e-cli': 'Processing e qgis_process CLI',
+    '07-qgis-3d-e-server': 'QGIS 3D e QGIS Server',
+    '08-build-cmake-vcpkg-e-test': 'Build CMake, vcpkg e Test',
+  };
+  if (known[chapter.id]) return known[chapter.id];
+
+  return chapter.title.length > 32 ? `${chapter.title.slice(0, 30).trim()}…` : chapter.title;
 }
