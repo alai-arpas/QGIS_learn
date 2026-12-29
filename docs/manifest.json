@@ -272,6 +272,34 @@
       "diagram_ids": [
         "c4-l3-3d-and-server"
       ]
+    },
+    {
+      "id": "08-build-cmake-vcpkg-e-test",
+      "order": 8,
+      "file": "docs/08_build_cmake_vcpkg_e_test.md",
+      "status": "completed",
+      "title": "Build System (CMake, vcpkg) e Suite di Test (CTest)",
+      "subtitle": "Opzioni CMake, vcpkg SDK/locale, esecuzione da build dir (qgisbuildpath.txt), 1.185 test C++/Python, QgsRenderChecker e pre-commit",
+      "level": "intermedio",
+      "estimated_minutes": 25,
+      "prerequisites": ["01-panoramica-repository"],
+      "tags": ["cmake", "vcpkg", "build", "ctest", "testing", "qgstest", "renderchecker", "pre-commit", "ci"],
+      "qgis_paths": [
+        "CMakeLists.txt",
+        "INSTALL.md",
+        "vcpkg/vcpkg.json",
+        "tests/CMakeLists.txt",
+        "src/test/qgstest.h",
+        ".pre-commit-config.yaml",
+        "tests/code_layout/"
+      ],
+      "key_classes": [
+        "QgsTest",
+        "QgsRenderChecker"
+      ],
+      "diagram_ids": [
+        "c4-l3-build-and-testing"
+      ]
     }
   ],
   "diagrams": [
@@ -374,16 +402,19 @@
       "chapter_ids": ["07-qgis-3d-e-server"],
       "parent_diagram_id": "c4-l2-containers",
       "summary": "Scena ECS Qt3D, quadtree LOD QgsChunkedEntity, Framegraph multi-pass e pipeline FastCGI/OGC di QgsServer."
-    }
-  ],
-  "planned_chapters": [
+    },
     {
-      "id": "08-build-cmake-vcpkg-e-test",
-      "order": 8,
-      "title": "Build System (CMake, vcpkg) e Suite di Test (CTest)",
-      "prerequisites": ["01-panoramica-repository"]
+      "id": "c4-l3-build-and-testing",
+      "title": "QGIS — C4 Livello 3: Build System (CMake / vcpkg) e Suite di Test (CTest)",
+      "c4_level": "L3-Component",
+      "kind": "c4-graph",
+      "file": "docs/diagrams/c4_l3_build_and_testing.json",
+      "chapter_ids": ["08-build-cmake-vcpkg-e-test"],
+      "parent_diagram_id": "c4-l2-containers",
+      "summary": "Gestione dipendenze vcpkg/system, CMake/Flex/Bison/SIP, output build dir, 1.185 test C++/Python, QgsRenderChecker e pre-commit."
     }
   ],
+  "planned_chapters": [],
   "modules": [
     {
       "id": "qgis_core",
@@ -810,6 +841,22 @@
       "role": "Classe base delle API RESTful moderne in QGIS Server (wfs3 / OGC API Features, landingpage) instradate via rootPath() e accept(url).",
       "chapters": ["07-qgis-3d-e-server"],
       "related": ["QgsServer", "QgsServiceRegistry"]
+    },
+    {
+      "name": "QgsTest",
+      "module": "qgis_core",
+      "header": "src/test/qgstest.h",
+      "role": "Infrastruttura QtTest di QGIS: fornisce QGSTEST_MAIN (QTemporaryDir + 96 DPI) e macro di asserzione geometriche QGSCOMPARENEAR*.",
+      "chapters": ["08-build-cmake-vcpkg-e-test"],
+      "related": ["QgsRenderChecker", "QgsApplication"]
+    },
+    {
+      "name": "QgsRenderChecker",
+      "module": "qgis_core",
+      "header": "src/core/qgsrenderchecker.h",
+      "role": "Motore di regression testing visivo che confronta pixel-per-pixel le mappe renderizzate contro le immagini di riferimento in tests/testdata/.",
+      "chapters": ["08-build-cmake-vcpkg-e-test"],
+      "related": ["QgsTest"]
     }
   ],
   "glossary": [
@@ -966,6 +1013,18 @@
       "chapter_id": "07-qgis-3d-e-server",
       "question": "Che differenza c'è tra QgsService e QgsServerApi in QGIS Server?",
       "answer": "QgsService gestisce i servizi OGC classici (WMS, WMTS, WFS, WCS via parametro SERVICE=); QgsServerApi gestisce API RESTful moderne (WFS3 / OGC API Features, landingpage) instradate via path URL accept(url)."
+    },
+    {
+      "id": "fc-08-01",
+      "chapter_id": "08-build-cmake-vcpkg-e-test",
+      "question": "A cosa serve il file output/bin/qgisbuildpath.txt generato da CMake?",
+      "answer": "Segnala a QgsApplication::init() che QGIS sta girando dalla build directory (mRunningFromBuildDir=true), permettendo di risolvere plugin, risorse e PyQGIS senza eseguire make install."
+    },
+    {
+      "id": "fc-08-02",
+      "chapter_id": "08-build-cmake-vcpkg-e-test",
+      "question": "Come garantisce QGSTEST_MAIN test riproducibili e isolati?",
+      "answer": "Imposta QGIS_CUSTOM_CONFIG_PATH su una QTemporaryDir pulita, avvia QgsApplication in modalità headless e forza Qt::AA_Use96Dpi per un rendering deterministico su qualsiasi schermo."
     }
   ]
 }

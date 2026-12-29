@@ -45,7 +45,7 @@ Questo repository adotta una **strategia duale per i diagrammi**:
 | 05 | [Bindings Python (SIP/PyQt6), `src/python` e Architettura Plugin](docs/05_bindings_pyqgis_e_plugin.md) | ✅ Completato | [C4 L3 PyQGIS & Plugins](docs/diagrams/c4_l3_pyqgis_plugins.json) |
 | 06 | [`qgis_analysis`, Processing Framework e `qgis_process` CLI](docs/06_analysis_processing_e_cli.md) | ✅ Completato | [C4 L3 Processing & Analysis](docs/diagrams/c4_l3_processing_analysis.json) |
 | 07 | [QGIS 3D (Qt3D) e QGIS Server (FastCGI/OGC)](docs/07_qgis_3d_e_server.md) | ✅ Completato | [C4 L3 3D & Server](docs/diagrams/c4_l3_3d_and_server.json) |
-| 08 | *Build System (CMake/vcpkg) e Suite di Test (`CTest`)* | 🔜 Prossimo | — |
+| 08 | [Build System (CMake/vcpkg) e Suite di Test (`CTest`)](docs/08_build_cmake_vcpkg_e_test.md) | ✅ Completato | [C4 L3 Build & Testing](docs/diagrams/c4_l3_build_and_testing.json) |
 
 ---
 
@@ -65,6 +65,7 @@ QGIS_learn/
     ├── 05_bindings_pyqgis_e_plugin.md
     ├── 06_analysis_processing_e_cli.md
     ├── 07_qgis_3d_e_server.md
+    ├── 08_build_cmake_vcpkg_e_test.md
     └── diagrams/
         ├── c4_l1_context.json
         ├── c4_l2_containers.json
@@ -75,5 +76,6 @@ QGIS_learn/
         ├── c4_l3_rendering_sequence.json
         ├── c4_l3_pyqgis_plugins.json
         ├── c4_l3_processing_analysis.json
-        └── c4_l3_3d_and_server.json
+        ├── c4_l3_3d_and_server.json
+        └── c4_l3_build_and_testing.json
 ```
