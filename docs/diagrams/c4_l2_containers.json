@@ -60,7 +60,8 @@
       "description": "Eseguibile da terminale per lanciare algoritmi e modelli Processing senza avviare l'interfaccia grafica.",
       "qgis_paths": ["src/process/main.cpp", "src/process/qgsprocess.cpp"],
       "metrics": { "cpp_header_files": 3 },
-      "chapter_ids": ["01-panoramica-repository"],
+      "chapter_ids": ["01-panoramica-repository", "06-analysis-processing-e-cli"],
+      "drill_down_diagram_id": "c4-l3-processing-analysis",
       "views": ["all", "headless"]
     },
     {
@@ -154,8 +155,9 @@
       "technology": "C++20 / Flex & Bison",
       "description": "Libreria headless con algoritmi nativi Processing, interpolazione, analisi di rete, georeferenziazione e calcolatore raster.",
       "qgis_paths": ["src/analysis/CMakeLists.txt", "src/analysis/processing/"],
-      "metrics": { "cpp_header_files": 862 },
-      "chapter_ids": ["01-panoramica-repository"],
+      "metrics": { "cpp_header_files": 862, "native_algorithms": 315 },
+      "chapter_ids": ["01-panoramica-repository", "06-analysis-processing-e-cli"],
+      "drill_down_diagram_id": "c4-l3-processing-analysis",
       "views": ["all", "desktop", "headless", "pyqgis"]
     },
     {

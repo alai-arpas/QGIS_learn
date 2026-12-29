@@ -206,6 +206,38 @@
       "diagram_ids": [
         "c4-l3-pyqgis-plugins"
       ]
+    },
+    {
+      "id": "06-analysis-processing-e-cli",
+      "order": 6,
+      "file": "docs/06_analysis_processing_e_cli.md",
+      "status": "completed",
+      "title": "qgis_analysis, Processing Framework e qgis_process CLI",
+      "subtitle": "QgsProcessingRegistry, 315 algoritmi nativi C++, modelli .model3, provider Python/GDAL/GRASS/PDAL ed esecuzione headless con qgis_process",
+      "level": "intermedio",
+      "estimated_minutes": 25,
+      "prerequisites": ["03-data-providers-e-modello-dati"],
+      "tags": ["analysis", "processing", "qgis_process", "cli", "headless", "native-algorithms", "models", "pdal"],
+      "qgis_paths": [
+        "src/core/processing/qgsprocessingregistry.h",
+        "src/core/processing/qgsprocessingalgorithm.h",
+        "src/analysis/CMakeLists.txt",
+        "src/analysis/processing/qgsnativealgorithms.h",
+        "src/process/main.cpp",
+        "src/process/qgsprocess.cpp",
+        "python/plugins/processing/"
+      ],
+      "key_classes": [
+        "QgsProcessingRegistry",
+        "QgsProcessingProvider",
+        "QgsProcessingAlgorithm",
+        "QgsProcessingModelAlgorithm",
+        "QgsNativeAlgorithms",
+        "QgsProcessingExec"
+      ],
+      "diagram_ids": [
+        "c4-l3-processing-analysis"
+      ]
     }
   ],
   "diagrams": [
@@ -288,15 +320,19 @@
       "chapter_ids": ["05-bindings-pyqgis-e-plugin"],
       "parent_diagram_id": "c4-l2-containers",
       "summary": "Pipeline sipify.py -> SIP 6 -> moduli qgis._*, ponte embedded qgispython, QgisInterface (iface) e ciclo di vita plugin."
+    },
+    {
+      "id": "c4-l3-processing-analysis",
+      "title": "QGIS — C4 Livello 3: Processing Framework, qgis_analysis e qgis_process",
+      "c4_level": "L3-Component",
+      "kind": "c4-graph",
+      "file": "docs/diagrams/c4_l3_processing_analysis.json",
+      "chapter_ids": ["06-analysis-processing-e-cli"],
+      "parent_diagram_id": "c4-l2-containers",
+      "summary": "QgsProcessingRegistry, 315 algoritmi nativi C++, motori analitici, modelli .model3, provider Python e CLI headless."
     }
   ],
   "planned_chapters": [
-    {
-      "id": "06-analysis-processing-e-cli",
-      "order": 6,
-      "title": "qgis_analysis, Processing Framework e qgis_process CLI",
-      "prerequisites": ["03-data-providers-e-modello-dati"]
-    },
     {
       "id": "07-qgis-3d-e-server",
       "order": 7,
@@ -664,6 +700,38 @@
       "role": "Implementazione del bridge C++/CPython caricata dinamicamente da libqgispython; gestisce GIL, PYQGIS_STARTUP e chiamate a qgis.utils.",
       "chapters": ["05-bindings-pyqgis-e-plugin"],
       "related": ["QgsPluginRegistry", "QgisApp"]
+    },
+    {
+      "name": "QgsProcessingRegistry",
+      "module": "qgis_core",
+      "header": "src/core/processing/qgsprocessingregistry.h",
+      "role": "Registro singleton (QgsApplication::processingRegistry()) di tutti i provider, algoritmi, parametri e output di Processing.",
+      "chapters": ["06-analysis-processing-e-cli"],
+      "related": ["QgsApplication", "QgsProcessingAlgorithm", "QgsNativeAlgorithms"]
+    },
+    {
+      "name": "QgsProcessingAlgorithm",
+      "module": "qgis_core",
+      "header": "src/core/processing/qgsprocessingalgorithm.h",
+      "role": "Classe base astratta per gli algoritmi Processing (prototipo non copiabile istanziato tramite create()), estesa da FeatureBased e ModelAlgorithm.",
+      "chapters": ["06-analysis-processing-e-cli"],
+      "related": ["QgsProcessingRegistry", "QgsNativeAlgorithms"]
+    },
+    {
+      "name": "QgsNativeAlgorithms",
+      "module": "qgis_analysis",
+      "header": "src/analysis/processing/qgsnativealgorithms.h",
+      "role": "Provider C++ che espone i 315 algoritmi nativi (native:*) compilati dentro qgis_analysis.",
+      "chapters": ["06-analysis-processing-e-cli"],
+      "related": ["QgsProcessingRegistry", "QgsProcessingAlgorithm"]
+    },
+    {
+      "name": "QgsProcessingExec",
+      "module": "qgis_process",
+      "header": "src/process/qgsprocess.h",
+      "role": "Orchestratore della CLI headless qgis_process: registra provider C++/Python ed esegue algoritmi con ConsoleFeedback (testo o --json).",
+      "chapters": ["06-analysis-processing-e-cli"],
+      "related": ["QgsProcessingRegistry", "QgsNativeAlgorithms"]
     }
   ],
   "glossary": [
@@ -796,6 +864,18 @@
       "chapter_id": "05-bindings-pyqgis-e-plugin",
       "question": "Quali sono i 3 metodi chiave del ciclo di vita di un plugin Python Desktop?",
       "answer": "classFactory(iface) al caricamento (loadPlugin), initGui() all'attivazione UI (startPlugin) e unload() allo scaricamento (unloadPlugin)."
+    },
+    {
+      "id": "fc-06-01",
+      "chapter_id": "06-analysis-processing-e-cli",
+      "question": "Perché QgsProcessingAlgorithm usa create() invece del costruttore di copia?",
+      "answer": "Le istanze in QgsProcessingRegistry fungono da prototipi: create(configuration) crea una copia isolata e inizializzata per ogni singola esecuzione concorrente o nodo di un modello."
+    },
+    {
+      "id": "fc-06-02",
+      "chapter_id": "06-analysis-processing-e-cli",
+      "question": "Quali provider C++ registra direttamente qgis_process all'avvio?",
+      "answer": "QgsNativeAlgorithms (315 algoritmi), Qgs3DAlgorithms (se HAVE_3D), QgsPdalAlgorithms (Point Cloud) e QgsProcessingModelProvider (.model3), più opzionalmente i plugin Python via loadPlugins()."
     }
   ]
 }

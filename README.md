@@ -43,8 +43,8 @@ Questo repository adotta una **strategia duale per i diagrammi**:
 | 03 | [Data Providers, `QgsMapLayer`, Feature e Geometrie](docs/03_data_providers_e_modello_dati.md) | ✅ Completato | [C4 L3 Data Model & Providers](docs/diagrams/c4_l3_data_model_providers.json) |
 | 04 | [Pipeline di Rendering 2D, Symbology, PAL e `QgsMapCanvas`](docs/04_rendering_2d_e_mapcanvas.md) | ✅ Completato | [C4 L3 Rendering 2D](docs/diagrams/c4_l3_rendering_2d.json), [Rendering Sequence](docs/diagrams/c4_l3_rendering_sequence.json) |
 | 05 | [Bindings Python (SIP/PyQt6), `src/python` e Architettura Plugin](docs/05_bindings_pyqgis_e_plugin.md) | ✅ Completato | [C4 L3 PyQGIS & Plugins](docs/diagrams/c4_l3_pyqgis_plugins.json) |
-| 06 | *`qgis_analysis`, Processing Framework e `qgis_process`* | 🔜 Prossimo | — |
-| 07 | *QGIS 3D (Qt3D) e QGIS Server (FastCGI/OGC)* | Pianificato | — |
+| 06 | [`qgis_analysis`, Processing Framework e `qgis_process` CLI](docs/06_analysis_processing_e_cli.md) | ✅ Completato | [C4 L3 Processing & Analysis](docs/diagrams/c4_l3_processing_analysis.json) |
+| 07 | *QGIS 3D (Qt3D) e QGIS Server (FastCGI/OGC)* | 🔜 Prossimo | — |
 | 08 | *Build System (CMake/vcpkg) e Suite di Test (`CTest`)* | Pianificato | — |
 
 ---
@@ -63,6 +63,7 @@ QGIS_learn/
     ├── 03_data_providers_e_modello_dati.md
     ├── 04_rendering_2d_e_mapcanvas.md
     ├── 05_bindings_pyqgis_e_plugin.md
+    ├── 06_analysis_processing_e_cli.md
     └── diagrams/
         ├── c4_l1_context.json
         ├── c4_l2_containers.json
@@ -71,5 +72,6 @@ QGIS_learn/
         ├── c4_l3_data_model_providers.json
         ├── c4_l3_rendering_2d.json
         ├── c4_l3_rendering_sequence.json
-        └── c4_l3_pyqgis_plugins.json
+        ├── c4_l3_pyqgis_plugins.json
+        └── c4_l3_processing_analysis.json
 ```
