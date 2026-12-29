@@ -100,6 +100,44 @@
         "c4-l3-bootstrap-sequence",
         "c4-l3-core-bridges"
       ]
+    },
+    {
+      "id": "03-data-providers-e-modello-dati",
+      "order": 3,
+      "file": "docs/03_data_providers_e_modello_dati.md",
+      "status": "completed",
+      "title": "Data Providers, QgsMapLayer, Feature e Geometrie",
+      "subtitle": "Discovery dei provider, QgsVectorLayer ed EditBuffer, iterazione thread-safe, QgsFeature, QgsGeometry/GEOS e QgsRasterPipe",
+      "level": "intermedio",
+      "estimated_minutes": 25,
+      "prerequisites": ["02-avvio-e-fondamenti-core"],
+      "tags": ["providers", "vector", "raster", "geometry", "geos", "feature-iterator", "edit-buffer", "copy-on-write"],
+      "qgis_paths": [
+        "src/core/providers/qgsproviderregistry.cpp",
+        "src/core/providers/qgsdataprovider.h",
+        "src/core/qgsmaplayer.h",
+        "src/core/vector/qgsvectorlayer.h",
+        "src/core/qgsfeature.h",
+        "src/core/qgsfeatureiterator.h",
+        "src/core/geometry/qgsgeometry.h",
+        "src/core/raster/qgsrasterlayer.h"
+      ],
+      "key_classes": [
+        "QgsProviderRegistry",
+        "QgsDataProvider",
+        "QgsVectorLayer",
+        "QgsVectorLayerEditBuffer",
+        "QgsFeatureIterator",
+        "QgsFeature",
+        "QgsGeometry",
+        "QgsGeos",
+        "QgsDistanceArea",
+        "QgsRasterLayer",
+        "QgsRasterPipe"
+      ],
+      "diagram_ids": [
+        "c4-l3-data-model-providers"
+      ]
     }
   ],
   "diagrams": [
@@ -142,15 +180,19 @@
       "chapter_ids": ["02-avvio-e-fondamenti-core"],
       "parent_diagram_id": "c4-l2-containers",
       "summary": "Sequenza interattiva in 11 passi da main.cpp all'event loop Qt fino a exitQgis()."
+    },
+    {
+      "id": "c4-l3-data-model-providers",
+      "title": "QGIS — C4 Livello 3: Data Providers, Modello Dati e Geometrie",
+      "c4_level": "L3-Component",
+      "kind": "c4-graph",
+      "file": "docs/diagrams/c4_l3_data_model_providers.json",
+      "chapter_ids": ["03-data-providers-e-modello-dati"],
+      "parent_diagram_id": "c4-l2-containers",
+      "summary": "Discovery via QgsProviderRegistry, QgsVectorLayer ed EditBuffer, QgsFeatureIterator, QgsGeometry/GEOS e QgsRasterPipe."
     }
   ],
   "planned_chapters": [
-    {
-      "id": "03-data-providers-e-modello-dati",
-      "order": 3,
-      "title": "Data Providers, QgsMapLayer, Feature e Geometrie",
-      "prerequisites": ["02-avvio-e-fondamenti-core"]
-    },
     {
       "id": "04-rendering-2d-e-mapcanvas",
       "order": 4,
@@ -381,9 +423,89 @@
       "name": "QgsProviderRegistry",
       "module": "qgis_core",
       "header": "src/core/providers/qgsproviderregistry.h",
-      "role": "Registro singleton che scopre, carica e istanzia i Data Provider (sia built-in che plugin dinamici).",
-      "chapters": ["01-panoramica-repository", "02-avvio-e-fondamenti-core"],
+      "role": "Registro singleton che scopre, carica e istanzia i Data Provider (sia built-in che plugin dinamici via QLibrary).",
+      "chapters": ["01-panoramica-repository", "02-avvio-e-fondamenti-core", "03-data-providers-e-modello-dati"],
       "related": ["QgsApplication", "QgsDataProvider"]
+    },
+    {
+      "name": "QgsDataProvider",
+      "module": "qgis_core",
+      "header": "src/core/providers/qgsdataprovider.h",
+      "role": "Classe base astratta per tutti i driver di accesso dati (Vector, Raster, Mesh, PointCloud, VectorTile, TiledScene); gestisce CRS, extent e URI con protezione authcfg.",
+      "chapters": ["01-panoramica-repository", "03-data-providers-e-modello-dati"],
+      "related": ["QgsProviderRegistry", "QgsVectorLayer", "QgsRasterLayer"]
+    },
+    {
+      "name": "QgsVectorLayer",
+      "module": "qgis_core",
+      "header": "src/core/vector/qgsvectorlayer.h",
+      "role": "Layer vettoriale: wrappa un QgsVectorDataProvider, gestisce simbologia, selezioni, join e transazioni di editing via QgsVectorLayerEditBuffer.",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsMapLayer", "QgsDataProvider", "QgsVectorLayerEditBuffer", "QgsFeatureIterator"]
+    },
+    {
+      "name": "QgsVectorLayerEditBuffer",
+      "module": "qgis_core",
+      "header": "src/core/vector/qgsvectorlayereditbuffer.h",
+      "role": "Buffer transazionale in memoria che isola modifiche vettoriali tra startEditing() e commitChanges()/rollBack().",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsVectorLayer", "QgsDataProvider"]
+    },
+    {
+      "name": "QgsFeatureIterator",
+      "module": "qgis_core",
+      "header": "src/core/qgsfeatureiterator.h",
+      "role": "Iteratore sulle feature di una sorgente dati filtrata da QgsFeatureRequest, con supporto a compilazione espressioni SQL lato provider e cancellazione via QgsFeedback.",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsVectorLayer", "QgsFeature"]
+    },
+    {
+      "name": "QgsFeature",
+      "module": "qgis_core",
+      "header": "src/core/qgsfeature.h",
+      "role": "Singolo record spaziale Copy-on-Write: ID 64-bit, QgsFields, QgsAttributes e QgsGeometry.",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsFeatureIterator", "QgsGeometry"]
+    },
+    {
+      "name": "QgsGeometry",
+      "module": "qgis_core",
+      "header": "src/core/geometry/qgsgeometry.h",
+      "role": "Container Copy-on-Write strettamente planare attorno a QgsAbstractGeometry (Point, Curve, Polygon, Multi, Z/M); delega topologia a QgsGeos.",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsFeature", "QgsGeos", "QgsDistanceArea"]
+    },
+    {
+      "name": "QgsGeos",
+      "module": "qgis_core",
+      "header": "src/core/geometry/qgsgeos.h",
+      "role": "Engine geometrico che interfaccia la libreria GEOS per buffer, intersezioni, unioni, validazione e coverage cleaning.",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsGeometry"]
+    },
+    {
+      "name": "QgsDistanceArea",
+      "module": "qgis_core",
+      "header": "src/core/qgsdistancearea.h",
+      "role": "Calcolatore geodetico su ellissoide per distanze e aree reali (a differenza di QgsGeometry che è solo cartesiano).",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsGeometry"]
+    },
+    {
+      "name": "QgsRasterLayer",
+      "module": "qgis_core",
+      "header": "src/core/raster/qgsrasterlayer.h",
+      "role": "Layer raster basato su QgsRasterDataProvider e pipeline modulare di filtri QgsRasterPipe.",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsMapLayer", "QgsDataProvider", "QgsRasterPipe"]
+    },
+    {
+      "name": "QgsRasterPipe",
+      "module": "qgis_core",
+      "header": "src/core/raster/qgsrasterpipe.h",
+      "role": "Catena ordinata e clonabile di QgsRasterInterface (Provider -> Nuller -> Projector -> Renderer -> Filtri) per l'elaborazione di blocchi pixel.",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsRasterLayer"]
     }
   ],
   "glossary": [
@@ -402,6 +524,14 @@
     {
       "term": "DeferredDelete",
       "definition": "Evento Qt (QEvent::DeferredDelete) schedulato da deleteLater(). In exitQgis() viene svuotato esplicitamente tra la chiusura del progetto e quella del ProviderRegistry per rilasciare pool di connessione come OGR."
+    },
+    {
+      "term": "Copy-on-Write (Implicit Sharing)",
+      "definition": "Tecnica di gestione memoria usata da QgsFeature e QgsGeometry: copiare l'oggetto condivide il buffer interno a costo quasi nullo e duplica i dati solo alla prima scrittura."
+    },
+    {
+      "term": "Expression Pushdown",
+      "definition": "Compilazione di una QgsExpression di filtro nella query nativa del data provider (es. SQL WHERE) indicata da QgsAbstractFeatureIterator::CompileStatus."
     }
   ],
   "flashcards": [
@@ -446,6 +576,24 @@
       "chapter_id": "02-avvio-e-fondamenti-core",
       "question": "Cosa succede se un plugin Python dentro QGIS Desktop chiama QgsApplication.initQgis() o exitQgis()?",
       "answer": "Solleva un RuntimeError: QgisApp::loadPythonSupport() sovrascrive (monkey-patch) questi due metodi in Python perché dentro Desktop il ciclo di vita è già gestito da QgisApp."
+    },
+    {
+      "id": "fc-03-01",
+      "chapter_id": "03-data-providers-e-modello-dati",
+      "question": "Come carica QgsProviderRegistry i provider dinamici (es. PostGIS)?",
+      "answer": "Scansiona pluginPath() per *.dll/*.so (saltando authmethod), carica la libreria con QLibrary, risolve providerMetadataFactory (o multipleProviderMetadataFactory) e chiama initProvider()."
+    },
+    {
+      "id": "fc-03-02",
+      "chapter_id": "03-data-providers-e-modello-dati",
+      "question": "Che differenza c'è tra QgsGeometry e QgsDistanceArea nel calcolo di aree e lunghezze?",
+      "answer": "QgsGeometry opera in geometria strettamente cartesiana/planare (ignora la curvatura terrestre); QgsDistanceArea esegue calcoli geodetici reali sull'ellissoide del sistema di riferimento."
+    },
+    {
+      "id": "fc-03-03",
+      "chapter_id": "03-data-providers-e-modello-dati",
+      "question": "Qual è il ruolo di QgsVectorLayerEditBuffer?",
+      "answer": "Accumula in memoria tutte le modifiche vettoriali tra startEditing() e commitChanges() o rollBack(), proteggendo la sorgente dati sottostante finché l'utente non conferma."
     }
   ]
 }

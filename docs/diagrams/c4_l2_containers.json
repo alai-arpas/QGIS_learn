@@ -167,7 +167,8 @@
       "qgis_paths": ["src/providers/CMakeLists.txt"],
       "metrics": { "cpp_header_files": 442, "ui_files": 3 },
       "related_classes": ["QgsProviderRegistry", "QgsDataProvider"],
-      "chapter_ids": ["01-panoramica-repository"],
+      "chapter_ids": ["01-panoramica-repository", "03-data-providers-e-modello-dati"],
+      "drill_down_diagram_id": "c4-l3-data-model-providers",
       "views": ["all", "desktop", "headless"]
     },
     {

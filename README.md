@@ -40,8 +40,8 @@ Questo repository adotta una **strategia duale per i diagrammi**:
 |---|-----------|-------|----------------------------|
 | 01 | [Panoramica del repository e architettura generale](docs/01_panoramica_repository.md) | ✅ Completato | [C4 L1 Context](docs/diagrams/c4_l1_context.json), [C4 L2 Containers](docs/diagrams/c4_l2_containers.json) |
 | 02 | [Ciclo di avvio, Singleton/Registry e fondamenti di `qgis_core`](docs/02_avvio_e_fondamenti_core.md) | ✅ Completato | [C4 L3 Core & Bridges](docs/diagrams/c4_l3_core_bridges.json), [Bootstrap Sequence](docs/diagrams/c4_l3_bootstrap_sequence.json) |
-| 03 | *Data Providers, `QgsMapLayer`, Feature e Geometrie* | 🔜 Prossimo | — |
-| 04 | *Pipeline di Rendering 2D, Symbology, PAL e `QgsMapCanvas`* | Pianificato | — |
+| 03 | [Data Providers, `QgsMapLayer`, Feature e Geometrie](docs/03_data_providers_e_modello_dati.md) | ✅ Completato | [C4 L3 Data Model & Providers](docs/diagrams/c4_l3_data_model_providers.json) |
+| 04 | *Pipeline di Rendering 2D, Symbology, PAL e `QgsMapCanvas`* | 🔜 Prossimo | — |
 | 05 | *Bindings Python (SIP/PyQt6), `src/python` e Plugin* | Pianificato | — |
 | 06 | *`qgis_analysis`, Processing Framework e `qgis_process`* | Pianificato | — |
 | 07 | *QGIS 3D (Qt3D) e QGIS Server (FastCGI/OGC)* | Pianificato | — |
@@ -60,9 +60,11 @@ QGIS_learn/
     ├── types.ts                   # Interfacce TypeScript ufficiali per manifest e diagrammi
     ├── 01_panoramica_repository.md
     ├── 02_avvio_e_fondamenti_core.md
+    ├── 03_data_providers_e_modello_dati.md
     └── diagrams/
         ├── c4_l1_context.json
         ├── c4_l2_containers.json
         ├── c4_l3_core_bridges.json
-        └── c4_l3_bootstrap_sequence.json
+        ├── c4_l3_bootstrap_sequence.json
+        └── c4_l3_data_model_providers.json
 ```
