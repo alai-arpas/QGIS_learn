@@ -1,0 +1,216 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  code, pre, kbd {
+    font-family: var(--font-mono);
+  }
+}
+
+/* React Flow visual refinement */
+.react-flow__node {
+  cursor: pointer;
+}
+
+.react-flow__edge-path {
+  transition: stroke 160ms ease, stroke-width 160ms ease, opacity 160ms ease;
+}
+
+.react-flow__attribution {
+  display: none;
+}
+
+/* Markdown prose refinements without external plugin dependency */
+.qgis-prose h1 {
+  font-size: 1.875rem;
+  line-height: 1.25;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 1rem;
+  letter-spacing: -0.02em;
+}
+
+.qgis-prose h2 {
+  font-size: 1.375rem;
+  line-height: 1.3;
+  font-weight: 600;
+  color: #0f172a;
+  margin-top: 2.25rem;
+  margin-bottom: 0.875rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  scroll-margin-top: 5.5rem;
+}
+
+.qgis-prose h3 {
+  font-size: 1.075rem;
+  line-height: 1.4;
+  font-weight: 600;
+  color: #1e293b;
+  margin-top: 1.5rem;
+  margin-bottom: 0.625rem;
+  scroll-margin-top: 5.5rem;
+}
+
+.qgis-prose p {
+  font-size: 0.96875rem;
+  line-height: 1.72;
+  color: #334155;
+  margin-bottom: 1rem;
+}
+
+.qgis-prose ul, .qgis-prose ol {
+  margin-bottom: 1.125rem;
+  padding-left: 1.375rem;
+  color: #334155;
+}
+
+.qgis-prose ul {
+  list-style-type: disc;
+}
+
+.qgis-prose ol {
+  list-style-type: decimal;
+}
+
+.qgis-prose li {
+  font-size: 0.96875rem;
+  line-height: 1.68;
+  margin-bottom: 0.4rem;
+}
+
+.qgis-prose strong {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.qgis-prose hr {
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+  margin: 2rem 0;
+}
+
+.qgis-prose blockquote {
+  margin: 1.25rem 0;
+  padding: 1rem 1.25rem;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  color: #334155;
+}
+
+.qgis-prose blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.qgis-prose code:not(pre code) {
+  font-size: 0.84em;
+  background-color: #f1f5f9;
+  color: #0f172a;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  border: 1px solid #e2e8f0;
+}
+
+.qgis-prose pre {
+  background-color: #0f172a;
+  color: #e2e8f0;
+  padding: 1rem 1.25rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  margin: 1.25rem 0;
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+
+.qgis-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.qgis-prose thead th {
+  text-align: left;
+  font-weight: 600;
+  color: #0f172a;
+  background-color: #f8fafc;
+  border-bottom: 1px solid #cbd5e1;
+  padding: 0.625rem 0.75rem;
+}
+
+.qgis-prose tbody td {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.625rem 0.75rem;
+  color: #334155;
+  vertical-align: top;
+}
+
+.qgis-prose tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.qgis-prose details {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  padding: 0.875rem 1rem;
+  margin-bottom: 0.75rem;
+  background-color: #ffffff;
+}
+
+.qgis-prose summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #0f172a;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.qgis-prose summary::after {
+  content: "+";
+  font-family: var(--font-mono);
+  color: #64748b;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.qgis-prose details[open] summary::after {
+  content: "−";
+  color: #0f766e;
+}
+
+.qgis-prose details[open] summary {
+  margin-bottom: 0.625rem;
+  padding-bottom: 0.625rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

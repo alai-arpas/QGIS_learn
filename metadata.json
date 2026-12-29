@@ -1,0 +1,5 @@
+{
+  "name": "QGIS Learn",
+  "description": "Piattaforma didattica interattiva per studiare l'architettura interna di QGIS 4.5.0 Master con diagrammi C4 navigabili, stepper di bootstrap, capitoli Markdown, esploratore moduli/classi e flashcard.",
+  "requestFramePermissions": []
+}
