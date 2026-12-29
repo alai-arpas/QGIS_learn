@@ -47,6 +47,10 @@ Questo repository adotta una **strategia duale per i diagrammi**:
 | 07 | [QGIS 3D (Qt3D) e QGIS Server (FastCGI/OGC)](docs/07_qgis_3d_e_server.md) | ✅ Completato | [C4 L3 3D & Server](docs/diagrams/c4_l3_3d_and_server.json) |
 | 08 | [Build System (CMake/vcpkg) e Suite di Test (`CTest`)](docs/08_build_cmake_vcpkg_e_test.md) | ✅ Completato | [C4 L3 Build & Testing](docs/diagrams/c4_l3_build_and_testing.json) |
 
+### Risorse ufficiali di approfondimento
+
+- **[Risorse Ufficiali e Link di Riferimento](docs/risorse_ufficiali.md)** — raccolta dei link ufficiali a **QGIS** (API C++/PyQGIS, Cookbook, Developers Guide, QEP-408), **Qt 6 / PyQt6 / SIP**, **librerie OSGeo** (GDAL, PROJ, GEOS, PostGIS, SpatiaLite, PDAL, MDAL, OGC) e **toolchain** (C++20, CMake, vcpkg, Ninja, ccache, C4 Model).
+
 ---
 
 ## Struttura dei file nel repository
@@ -66,6 +70,7 @@ QGIS_learn/
     ├── 06_analysis_processing_e_cli.md
     ├── 07_qgis_3d_e_server.md
     ├── 08_build_cmake_vcpkg_e_test.md
+    ├── risorse_ufficiali.md
     └── diagrams/
         ├── c4_l1_context.json
         ├── c4_l2_containers.json
