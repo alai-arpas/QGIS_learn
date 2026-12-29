@@ -1,5 +1,5 @@
 import { ArrowRight, BookOpen, CheckCircle2, Circle, Compass, GitBranch, Layers } from 'lucide-react';
-import { manifest } from '../data/content';
+import { getDiagramShortLabel, manifest } from '../data/content';
 import { computeCompletionPercent, type StudyProgressState } from '../utils/studyProgress';
 
 interface LearningPathViewProps {
@@ -156,7 +156,7 @@ export function LearningPathView({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {manifest.diagrams.map((entry) => (
             <button
               key={entry.id}
@@ -295,14 +295,6 @@ export function LearningPathView({
                   {chapter.diagram_ids.map((diagId) => {
                     const diag = manifest.diagrams.find((d) => d.id === diagId);
                     if (!diag) return null;
-                    const shortLabel =
-                      diagId === 'c4-l1-context'
-                        ? 'L1 Contesto'
-                        : diagId === 'c4-l2-containers'
-                          ? 'L2 Container'
-                          : diagId === 'c4-l3-core-bridges'
-                            ? 'L3 Core & Bridge'
-                            : 'L3 Sequenza Avvio';
                     return (
                       <button
                         key={diagId}
@@ -311,7 +303,7 @@ export function LearningPathView({
                         className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:border-emerald-600 hover:text-emerald-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                       >
                         <Layers className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                        <span>{shortLabel}</span>
+                        <span>{getDiagramShortLabel(diag)}</span>
                       </button>
                     );
                   })}

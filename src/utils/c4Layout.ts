@@ -145,6 +145,8 @@ function getBoundaryOrder(
 
   // For L2 Containers & L3 Components, group strictly by architectural layer tier
   // so domain->core->external never invert when bidirectional/plugin edges exist.
+  // If a single tier has >2 boundaries (e.g. 4 core sub-boundaries in L3 Data Model),
+  // wrap them into balanced rows of max 2 boundaries so the canvas stays well-proportioned.
   const tiersByRank = new Map<number, DiagramBoundary[]>();
   for (const b of boundaries) {
     const rank = LAYER_TIER_RANK[b.layer] ?? 99;
@@ -153,9 +155,18 @@ function getBoundaryOrder(
     tiersByRank.set(rank, list);
   }
 
-  return Array.from(tiersByRank.entries())
-    .sort((a, b) => a[0] - b[0])
-    .map(([, group]) => group);
+  const result: DiagramBoundary[][] = [];
+  for (const [, group] of Array.from(tiersByRank.entries()).sort((a, b) => a[0] - b[0])) {
+    if (group.length <= 2) {
+      result.push(group);
+    } else {
+      for (let i = 0; i < group.length; i += 2) {
+        result.push(group.slice(i, i + 2));
+      }
+    }
+  }
+
+  return result;
 }
 
 export function computeC4GraphLayout(
@@ -335,12 +346,27 @@ export function findDiagramTargetForEntity(
     }
     if (query.className) {
       const lower = query.className.toLowerCase();
-      const byLabel = diagram.nodes.find((n) => n.label.toLowerCase().includes(lower));
-      if (byLabel) return { diagramId: diagram.id, nodeId: byLabel.id };
+      const escaped = lower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const wordRegex = new RegExp(`\\b${escaped}\\b`, 'i');
+
+      const exactLabel = diagram.nodes.find((n) => n.label.toLowerCase() === lower);
+      if (exactLabel) return { diagramId: diagram.id, nodeId: exactLabel.id };
+
+      const wordBoundaryLabel = diagram.nodes.find((n) => wordRegex.test(n.label));
+      if (wordBoundaryLabel) return { diagramId: diagram.id, nodeId: wordBoundaryLabel.id };
+
+      const primaryRelated = diagram.nodes.find(
+        (n) => n.related_classes?.[0]?.toLowerCase() === lower,
+      );
+      if (primaryRelated) return { diagramId: diagram.id, nodeId: primaryRelated.id };
+
       const byRelated = diagram.nodes.find((n) =>
         n.related_classes?.some((c) => c.toLowerCase() === lower),
       );
       if (byRelated) return { diagramId: diagram.id, nodeId: byRelated.id };
+
+      const bySubstring = diagram.nodes.find((n) => n.label.toLowerCase().includes(lower));
+      if (bySubstring) return { diagramId: diagram.id, nodeId: bySubstring.id };
     }
   }
 

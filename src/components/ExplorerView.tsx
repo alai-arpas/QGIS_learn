@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, Code2, Layers, Package, Search, X } from 'lucide-react';
 import type { ArchitectureLayer } from '../../docs/types';
 import { c4GraphDiagrams, manifest } from '../data/content';
@@ -6,8 +7,6 @@ import { findDiagramTargetForEntity } from '../utils/c4Layout';
 import { LAYER_STYLES } from '../utils/layerTheme';
 
 interface ExplorerViewProps {
-  initialClassName?: string | null;
-  onClearInitialClass: () => void;
   onLocateInC4: (diagramId: string, nodeId: string) => void;
   onOpenChapter: (chapterId: string) => void;
 }
@@ -21,6 +20,8 @@ const LAYER_FILTERS: { id: 'all' | ArchitectureLayer; label: string }[] = [
   { id: 'application', label: 'Application' },
 ];
 
+const VALID_LAYERS = new Set<string>(LAYER_FILTERS.map((l) => l.id));
+
 const KIND_LABELS: Record<string, string> = {
   library: 'Libreria C++',
   plugins: 'Plugin dinamici',
@@ -30,22 +31,44 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 export function ExplorerView({
-  initialClassName,
-  onClearInitialClass,
   onLocateInC4,
   onOpenChapter,
 }: ExplorerViewProps) {
-  const [section, setSection] = useState<'classes' | 'modules'>('classes');
-  const [query, setQuery] = useState('');
-  const [layerFilter, setLayerFilter] = useState<'all' | ArchitectureLayer>('all');
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  useEffect(() => {
-    if (initialClassName) {
-      setSection('classes');
-      setQuery(initialClassName);
-      setLayerFilter('all');
+  const section: 'classes' | 'modules' =
+    searchParams.get('tab') === 'modules' ? 'modules' : 'classes';
+  const query = searchParams.get('q') ?? '';
+  const rawLayer = searchParams.get('layer') ?? 'all';
+  const layerFilter: 'all' | ArchitectureLayer = VALID_LAYERS.has(rawLayer)
+    ? (rawLayer as 'all' | ArchitectureLayer)
+    : 'all';
+
+  const updateParams = (updates: {
+    tab?: 'classes' | 'modules';
+    q?: string;
+    layer?: 'all' | ArchitectureLayer;
+  }) => {
+    const next = new URLSearchParams(searchParams);
+    if (updates.tab !== undefined) {
+      if (updates.tab === 'classes') next.delete('tab');
+      else next.set('tab', updates.tab);
     }
-  }, [initialClassName]);
+    if (updates.q !== undefined) {
+      if (!updates.q) next.delete('q');
+      else next.set('q', updates.q);
+    }
+    if (updates.layer !== undefined) {
+      if (updates.layer === 'all') next.delete('layer');
+      else next.set('layer', updates.layer);
+    }
+    setSearchParams(next, { replace: true });
+  };
+
+  const setSection = (nextSection: 'classes' | 'modules') => updateParams({ tab: nextSection });
+  const setQuery = (nextQuery: string) => updateParams({ q: nextQuery });
+  const setLayerFilter = (nextLayer: 'all' | ArchitectureLayer) =>
+    updateParams({ layer: nextLayer });
 
   const moduleById = useMemo(
     () => new Map(manifest.modules.map((m) => [m.id, m])),
@@ -61,7 +84,7 @@ export function ExplorerView({
 
   const filteredClasses = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return manifest.classes.filter((cls) => {
+    const matches = manifest.classes.filter((cls) => {
       const mod = moduleById.get(cls.module);
       if (layerFilter !== 'all' && mod?.layer !== layerFilter) return false;
       if (!q) return true;
@@ -73,11 +96,20 @@ export function ExplorerView({
         cls.related.some((r) => r.toLowerCase().includes(q))
       );
     });
+    if (!q) return matches;
+    const rank = (name: string) => {
+      const lower = name.toLowerCase();
+      if (lower === q) return 0;
+      if (lower.startsWith(q)) return 1;
+      if (lower.includes(q)) return 2;
+      return 3;
+    };
+    return [...matches].sort((a, b) => rank(a.name) - rank(b.name));
   }, [query, layerFilter, moduleById]);
 
   const filteredModules = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return manifest.modules.filter((mod) => {
+    const matches = manifest.modules.filter((mod) => {
       if (layerFilter !== 'all' && mod.layer !== layerFilter) return false;
       if (!q) return true;
       return (
@@ -87,12 +119,19 @@ export function ExplorerView({
         mod.depends_on.some((d) => d.toLowerCase().includes(q))
       );
     });
+    if (!q) return matches;
+    const rank = (id: string) => {
+      const lower = id.toLowerCase();
+      if (lower === q) return 0;
+      if (lower.startsWith(q)) return 1;
+      if (lower.includes(q)) return 2;
+      return 3;
+    };
+    return [...matches].sort((a, b) => rank(a.id) - rank(b.id));
   }, [query, layerFilter]);
 
   const handleResetFilters = () => {
-    setQuery('');
-    setLayerFilter('all');
-    onClearInitialClass();
+    updateParams({ q: '', layer: 'all' });
   };
 
   return (
@@ -157,10 +196,7 @@ export function ExplorerView({
             id="explorer-search"
             type="search"
             value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              if (!e.target.value) onClearInitialClass();
-            }}
+            onChange={(e) => setQuery(e.target.value)}
             placeholder={
               section === 'classes'
                 ? 'Cerca QgsProject, QgsApplication, header...'
@@ -171,10 +207,7 @@ export function ExplorerView({
           {query && (
             <button
               type="button"
-              onClick={() => {
-                setQuery('');
-                onClearInitialClass();
-              }}
+              onClick={() => setQuery('')}
               aria-label="Cancella ricerca"
               className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-700"
             >

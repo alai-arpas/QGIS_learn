@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   BookMarked,
   CheckCircle2,
@@ -22,11 +23,20 @@ export function ReviewView({
   onToggleFlashcardMastered,
   onOpenChapter,
 }: ReviewViewProps) {
-  const [mode, setMode] = useState<'flashcards' | 'glossary'>('flashcards');
-  const [chapterFilter, setChapterFilter] = useState<string>('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const mode: 'flashcards' | 'glossary' =
+    searchParams.get('tab') === 'glossary' ? 'glossary' : 'flashcards';
+  const chapterFilter = searchParams.get('chapter') ?? 'all';
   const [cardIndex, setCardIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [glossaryQuery, setGlossaryQuery] = useState('');
+
+  const setMode = (nextMode: 'flashcards' | 'glossary') => {
+    const next = new URLSearchParams(searchParams);
+    if (nextMode === 'glossary') next.set('tab', 'glossary');
+    else next.delete('tab');
+    setSearchParams(next, { replace: true });
+  };
 
   const filteredCards = useMemo(() => {
     if (chapterFilter === 'all') return manifest.flashcards;
@@ -54,7 +64,10 @@ export function ReviewView({
   const chapterMap = new Map(manifest.chapters.map((c) => [c.id, c]));
 
   const handleFilterChange = (nextFilter: string) => {
-    setChapterFilter(nextFilter);
+    const next = new URLSearchParams(searchParams);
+    if (nextFilter === 'all') next.delete('chapter');
+    else next.set('chapter', nextFilter);
+    setSearchParams(next, { replace: true });
     setCardIndex(0);
     setIsFlipped(false);
   };

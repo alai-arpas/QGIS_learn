@@ -1,9 +1,15 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import { BookOpen, CheckCircle2, Circle, Code2, FolderGit2, Layers } from 'lucide-react';
-import { allDiagramsById, chapterMarkdownById, manifest } from '../data/content';
+import {
+  allDiagramsById,
+  chapterMarkdownById,
+  getChapterShortLabel,
+  manifest,
+} from '../data/content';
 import { parseMarkdownDocument, slugifyHeading } from '../utils/markdown';
 import { C4GraphViewer } from './diagrams/C4GraphViewer';
 import { SequenceStepperViewer } from './diagrams/SequenceStepperViewer';
@@ -40,8 +46,20 @@ export function ChapterReaderView({
   onOpenDiagram,
   onOpenClass,
 }: ChapterReaderViewProps) {
-  const [viewMode, setViewMode] = useState<'document' | 'diagram'>('document');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const viewMode: 'document' | 'diagram' =
+    searchParams.get('mode') === 'diagram' ? 'diagram' : 'document';
   const [embeddedDiagramIdx, setEmbeddedDiagramIdx] = useState(0);
+
+  const setViewMode = (nextMode: 'document' | 'diagram') => {
+    const next = new URLSearchParams(searchParams);
+    if (nextMode === 'diagram') {
+      next.set('mode', 'diagram');
+    } else {
+      next.delete('mode');
+    }
+    setSearchParams(next, { replace: true });
+  };
 
   const chapter =
     manifest.chapters.find((c) => c.id === activeChapterId) ?? manifest.chapters[0];
@@ -64,6 +82,13 @@ export function ChapterReaderView({
   const handleSelectChapter = (chapterId: string) => {
     onSelectChapter(chapterId);
     setEmbeddedDiagramIdx(0);
+  };
+
+  const handleScrollToHeading = (headingId: string) => {
+    const target = document.getElementById(headingId);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   return (
@@ -92,9 +117,7 @@ export function ChapterReaderView({
                 }`}
               >
                 <span className="font-mono">0{ch.order}</span>
-                <span>
-                  {ch.order === 1 ? 'Panoramica Repository' : 'Avvio e Fondamenti Core'}
-                </span>
+                <span>{getChapterShortLabel(ch)}</span>
                 {done && (
                   <CheckCircle2
                     className={`h-3.5 w-3.5 ${isActive ? 'text-emerald-400' : 'text-emerald-600'}`}
@@ -255,12 +278,13 @@ export function ChapterReaderView({
                 <ul className="space-y-1.5">
                   {parsed.headings.map((h) => (
                     <li key={h.id} className={h.level === 3 ? 'pl-3' : ''}>
-                      <a
-                        href={`#${h.id}`}
-                        className="block text-xs leading-snug text-slate-600 hover:text-emerald-800 transition-colors"
+                      <button
+                        type="button"
+                        onClick={() => handleScrollToHeading(h.id)}
+                        className="block w-full text-left text-xs leading-snug text-slate-600 hover:text-emerald-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded"
                       >
                         {h.text}
-                      </a>
+                      </button>
                     </li>
                   ))}
                 </ul>

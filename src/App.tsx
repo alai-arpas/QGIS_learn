@@ -1,4 +1,15 @@
 import { useEffect, useState } from 'react';
+import {
+  Link,
+  Navigate,
+  NavLink,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { manifest } from './data/content';
 import { LearningPathView } from './components/LearningPathView';
@@ -7,37 +18,91 @@ import { ChapterReaderView } from './components/ChapterReaderView';
 import { ExplorerView } from './components/ExplorerView';
 import { ReviewView } from './components/ReviewView';
 import {
+  buildChapterPath,
+  buildDiagramPath,
+  buildExplorerPath,
+  buildReviewPath,
+  ROUTES,
+} from './utils/routes';
+import {
   loadStudyProgress,
   saveStudyProgress,
   toggleItemInList,
   type StudyProgressState,
 } from './utils/studyProgress';
 
-type AppTab = 'path' | 'diagrams' | 'chapters' | 'explorer' | 'review';
-
-const NAV_ITEMS: { id: AppTab; label: string }[] = [
-  { id: 'path', label: 'Percorso' },
-  { id: 'diagrams', label: 'Diagrammi C4' },
-  { id: 'chapters', label: 'Capitoli' },
-  { id: 'explorer', label: 'Esploratore' },
-  { id: 'review', label: 'Ripasso' },
+const NAV_ITEMS: { to: string; label: string; end?: boolean }[] = [
+  { to: ROUTES.home, label: 'Percorso', end: true },
+  { to: ROUTES.diagramsBase, label: 'Diagrammi C4' },
+  { to: ROUTES.chaptersBase, label: 'Capitoli' },
+  { to: ROUTES.explorer, label: 'Esploratore' },
+  { to: ROUTES.review, label: 'Ripasso' },
 ];
 
-export default function App() {
-  const [activeTab, setActiveTab] = useState<AppTab>('path');
-  const [activeDiagramId, setActiveDiagramId] = useState<string>('c4-l1-context');
-  const [highlightedNodeId, setHighlightedNodeId] = useState<string | null>(null);
-  const [activeChapterId, setActiveChapterId] = useState<string>(
-    manifest.chapters[0]?.id ?? '01-panoramica-repository',
-  );
-  const [selectedClassName, setSelectedClassName] = useState<string | null>(null);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+const DEFAULT_DIAGRAM_ID = manifest.diagrams[0]?.id ?? 'c4-l1-context';
+const DEFAULT_CHAPTER_ID = manifest.chapters[0]?.id ?? '01-panoramica-repository';
 
+function DiagramRouteView() {
+  const { diagramId } = useParams<{ diagramId: string }>();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const resolvedId = diagramId ?? DEFAULT_DIAGRAM_ID;
+  const highlightedNodeId = searchParams.get('node');
+
+  return (
+    <DiagramWorkspace
+      activeDiagramId={resolvedId}
+      highlightedNodeId={highlightedNodeId}
+      onSelectDiagram={(nextId, nodeId) => navigate(buildDiagramPath(nextId, nodeId))}
+      onOpenChapter={(chapterId) => navigate(buildChapterPath(chapterId))}
+      onOpenClass={(className) =>
+        navigate(buildExplorerPath({ tab: 'classes', query: className }))
+      }
+    />
+  );
+}
+
+function ChapterRouteView({
+  completedChapterIds,
+  onToggleChapterComplete,
+}: {
+  completedChapterIds: string[];
+  onToggleChapterComplete: (chapterId: string) => void;
+}) {
+  const { chapterId } = useParams<{ chapterId: string }>();
+  const navigate = useNavigate();
+  const resolvedId = chapterId ?? DEFAULT_CHAPTER_ID;
+
+  return (
+    <ChapterReaderView
+      activeChapterId={resolvedId}
+      completedChapterIds={completedChapterIds}
+      onSelectChapter={(nextId) => navigate(buildChapterPath(nextId))}
+      onToggleChapterComplete={onToggleChapterComplete}
+      onOpenDiagram={(diagId) => navigate(buildDiagramPath(diagId))}
+      onOpenClass={(className) =>
+        navigate(buildExplorerPath({ tab: 'classes', query: className }))
+      }
+    />
+  );
+}
+
+export default function App() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [progress, setProgress] = useState<StudyProgressState>(() => loadStudyProgress());
+  const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     saveStudyProgress(progress);
   }, [progress]);
+
+  // Close mobile drawer and scroll to top when navigating between routes
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [location.pathname]);
 
   const handleToggleChapterComplete = (chapterId: string) => {
     setProgress((prev) => ({
@@ -53,88 +118,60 @@ export default function App() {
     }));
   };
 
-  const handleOpenDiagram = (diagramId: string, nodeId: string | null = null) => {
-    setActiveDiagramId(diagramId);
-    setHighlightedNodeId(nodeId);
-    setActiveTab('diagrams');
-    setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleOpenChapter = (chapterId: string) => {
-    setActiveChapterId(chapterId);
-    setActiveTab('chapters');
-    setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleOpenClass = (className: string) => {
-    setSelectedClassName(className);
-    setActiveTab('explorer');
-    setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleSelectNav = (tab: AppTab) => {
-    setActiveTab(tab);
-    setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       {/* Three-Zone Top Bar Contract */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
         <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-8 px-4 py-3.5 sm:px-6 lg:px-8">
           {/* Zone 1: Single-line Brand Wordmark */}
-          <button
-            type="button"
-            onClick={() => handleSelectNav('path')}
+          <Link
+            to={ROUTES.home}
             className="font-display text-lg font-bold tracking-tight text-slate-900 hover:text-emerald-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded"
           >
             QGIS Learn
-          </button>
+          </Link>
 
           {/* Zone 2: 5 clean single-line navigation links */}
           <nav
             aria-label="Navigazione principale"
             className="hidden md:flex items-center gap-6"
           >
-            {NAV_ITEMS.map((item) => {
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => handleSelectNav(item.id)}
-                  className={`relative py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded ${
+            {NAV_ITEMS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `relative py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded ${
                     isActive
                       ? 'text-emerald-800 font-semibold'
                       : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {item.label}
-                  {isActive && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-0 -bottom-[15px] h-0.5 bg-emerald-700"
-                    />
-                  )}
-                </button>
-              );
-            })}
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {item.label}
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 -bottom-[15px] h-0.5 bg-emerald-700"
+                      />
+                    )}
+                  </>
+                )}
+              </NavLink>
+            ))}
           </nav>
 
           {/* Zone 3: Single Primary Action (+ mobile menu trigger on small screens) */}
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => handleOpenDiagram('c4-l2-containers', null)}
+            <Link
+              to={buildDiagramPath('c4-l2-containers')}
               className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-1"
             >
               Apri C4 L2
-            </button>
+            </Link>
 
             <button
               type="button"
@@ -158,80 +195,84 @@ export default function App() {
             aria-label="Navigazione mobile"
             className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1"
           >
-            {NAV_ITEMS.map((item) => {
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => handleSelectNav(item.id)}
-                  className={`block w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium ${
+            {NAV_ITEMS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `block w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium ${
                     isActive
                       ? 'bg-emerald-50 text-emerald-900 font-semibold'
                       : 'text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
           </nav>
         )}
       </header>
 
-      {/* Main Content */}
+      {/* Main Routed Content */}
       <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        {activeTab === 'path' && (
-          <LearningPathView
-            progress={progress}
-            onToggleChapterComplete={handleToggleChapterComplete}
-            onOpenChapter={handleOpenChapter}
-            onOpenDiagram={(id) => handleOpenDiagram(id, null)}
-            onNavigateTab={(tab) => handleSelectNav(tab)}
+        <Routes>
+          <Route
+            path={ROUTES.home}
+            element={
+              <LearningPathView
+                progress={progress}
+                onToggleChapterComplete={handleToggleChapterComplete}
+                onOpenChapter={(id) => navigate(buildChapterPath(id))}
+                onOpenDiagram={(id) => navigate(buildDiagramPath(id))}
+                onNavigateTab={(tab) =>
+                  navigate(tab === 'explorer' ? buildExplorerPath() : buildReviewPath())
+                }
+              />
+            }
           />
-        )}
-
-        {activeTab === 'diagrams' && (
-          <DiagramWorkspace
-            activeDiagramId={activeDiagramId}
-            highlightedNodeId={highlightedNodeId}
-            onSelectDiagram={(id, nodeId) => {
-              setActiveDiagramId(id);
-              setHighlightedNodeId(nodeId ?? null);
-            }}
-            onOpenChapter={handleOpenChapter}
-            onOpenClass={handleOpenClass}
+          <Route
+            path={ROUTES.diagramsBase}
+            element={<Navigate to={buildDiagramPath(DEFAULT_DIAGRAM_ID)} replace />}
           />
-        )}
-
-        {activeTab === 'chapters' && (
-          <ChapterReaderView
-            activeChapterId={activeChapterId}
-            completedChapterIds={progress.completedChapterIds}
-            onSelectChapter={setActiveChapterId}
-            onToggleChapterComplete={handleToggleChapterComplete}
-            onOpenDiagram={(id) => handleOpenDiagram(id, null)}
-            onOpenClass={handleOpenClass}
+          <Route path={`${ROUTES.diagramsBase}/:diagramId`} element={<DiagramRouteView />} />
+          <Route
+            path={ROUTES.chaptersBase}
+            element={<Navigate to={buildChapterPath(DEFAULT_CHAPTER_ID)} replace />}
           />
-        )}
-
-        {activeTab === 'explorer' && (
-          <ExplorerView
-            initialClassName={selectedClassName}
-            onClearInitialClass={() => setSelectedClassName(null)}
-            onLocateInC4={(diagramId, nodeId) => handleOpenDiagram(diagramId, nodeId)}
-            onOpenChapter={handleOpenChapter}
+          <Route
+            path={`${ROUTES.chaptersBase}/:chapterId`}
+            element={
+              <ChapterRouteView
+                completedChapterIds={progress.completedChapterIds}
+                onToggleChapterComplete={handleToggleChapterComplete}
+              />
+            }
           />
-        )}
-
-        {activeTab === 'review' && (
-          <ReviewView
-            masteredFlashcardIds={progress.masteredFlashcardIds}
-            onToggleFlashcardMastered={handleToggleFlashcardMastered}
-            onOpenChapter={handleOpenChapter}
+          <Route
+            path={ROUTES.explorer}
+            element={
+              <ExplorerView
+                onLocateInC4={(diagramId, nodeId) =>
+                  navigate(buildDiagramPath(diagramId, nodeId))
+                }
+                onOpenChapter={(chapterId) => navigate(buildChapterPath(chapterId))}
+              />
+            }
           />
-        )}
+          <Route
+            path={ROUTES.review}
+            element={
+              <ReviewView
+                masteredFlashcardIds={progress.masteredFlashcardIds}
+                onToggleFlashcardMastered={handleToggleFlashcardMastered}
+                onOpenChapter={(chapterId) => navigate(buildChapterPath(chapterId))}
+              />
+            }
+          />
+          <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
+        </Routes>
       </main>
 
       {/* Clean Policy & Attribution Footer */}
@@ -246,34 +287,18 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 shrink-0">
-            <button
-              type="button"
-              onClick={() => handleSelectNav('diagrams')}
-              className="hover:text-slate-900 transition-colors"
-            >
+            <Link to={ROUTES.diagramsBase} className="hover:text-slate-900 transition-colors">
               Diagrammi C4
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectNav('chapters')}
-              className="hover:text-slate-900 transition-colors"
-            >
+            </Link>
+            <Link to={ROUTES.chaptersBase} className="hover:text-slate-900 transition-colors">
               Capitoli
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectNav('explorer')}
-              className="hover:text-slate-900 transition-colors"
-            >
+            </Link>
+            <Link to={ROUTES.explorer} className="hover:text-slate-900 transition-colors">
               Esploratore
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectNav('review')}
-              className="hover:text-slate-900 transition-colors"
-            >
+            </Link>
+            <Link to={ROUTES.review} className="hover:text-slate-900 transition-colors">
               Ripasso
-            </button>
+            </Link>
           </div>
         </div>
       </footer>

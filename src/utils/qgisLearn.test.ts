@@ -12,6 +12,12 @@ import {
 } from './c4Layout';
 import { parseMarkdownDocument, slugifyHeading } from './markdown';
 import {
+  buildChapterPath,
+  buildDiagramPath,
+  buildExplorerPath,
+  buildReviewPath,
+} from './routes';
+import {
   computeCompletionPercent,
   loadStudyProgress,
   saveStudyProgress,
@@ -23,11 +29,9 @@ const manifest = JSON.parse(
   fs.readFileSync(path.join(rootDir, 'docs/manifest.json'), 'utf8'),
 ) as Manifest;
 
-const c4Diagrams: C4GraphDiagram[] = [
-  'docs/diagrams/c4_l1_context.json',
-  'docs/diagrams/c4_l2_containers.json',
-  'docs/diagrams/c4_l3_core_bridges.json',
-].map((rel) => JSON.parse(fs.readFileSync(path.join(rootDir, rel), 'utf8')) as C4GraphDiagram);
+const c4Diagrams: C4GraphDiagram[] = manifest.diagrams
+  .filter((d) => d.kind === 'c4-graph')
+  .map((d) => JSON.parse(fs.readFileSync(path.join(rootDir, d.file), 'utf8')) as C4GraphDiagram);
 
 function rectsOverlap(a: LayoutRect, b: LayoutRect): boolean {
   return (
@@ -39,6 +43,7 @@ function rectsOverlap(a: LayoutRect, b: LayoutRect): boolean {
 }
 
 test('C4 layout produces zero overlapping nodes and zero overlapping boundaries across all diagrams and views', () => {
+  assert.ok(c4Diagrams.length >= 4, 'Should include L1, L2, L3 Core & Bridges, and L3 Data Model');
   for (const diagram of c4Diagrams) {
     const viewIds = diagram.available_views?.map((v) => v.id) ?? ['all'];
     for (const viewId of viewIds) {
@@ -100,25 +105,67 @@ test('filterC4Diagram filters headless view in C4 L2 without UI containers', () 
 });
 
 test('buildDiagramBreadcrumb walks parent_diagram_id from L3 up to L1', () => {
-  const trail = buildDiagramBreadcrumb('c4-l3-core-bridges', manifest.diagrams);
+  const trail = buildDiagramBreadcrumb('c4-l3-data-model-providers', manifest.diagrams);
   assert.deepEqual(
     trail.map((d) => d.id),
-    ['c4-l1-context', 'c4-l2-containers', 'c4-l3-core-bridges'],
+    ['c4-l1-context', 'c4-l2-containers', 'c4-l3-data-model-providers'],
   );
 });
 
-test('findDiagramTargetForEntity resolves modules to L2 and classes to L3/L2 nodes', () => {
+test('findDiagramTargetForEntity resolves modules to L2 and classes to L3 nodes', () => {
   const coreModule = findDiagramTargetForEntity(c4Diagrams, { moduleId: 'qgis_analysis' });
   assert.deepEqual(coreModule, { diagramId: 'c4-l2-containers', nodeId: 'qgis_analysis' });
 
-  const projectClass = findDiagramTargetForEntity(c4Diagrams, { className: 'QgsProject' });
-  assert.deepEqual(projectClass, { diagramId: 'c4-l3-core-bridges', nodeId: 'qgs-project' });
+  const geomClass = findDiagramTargetForEntity(c4Diagrams, { className: 'QgsGeometry' });
+  assert.deepEqual(geomClass, {
+    diagramId: 'c4-l3-data-model-providers',
+    nodeId: 'qgs-geometry',
+  });
+
+  const featureClass = findDiagramTargetForEntity(c4Diagrams, { className: 'QgsFeature' });
+  assert.deepEqual(featureClass, {
+    diagramId: 'c4-l3-data-model-providers',
+    nodeId: 'qgs-feature',
+  });
+
+  const iterClass = findDiagramTargetForEntity(c4Diagrams, { className: 'QgsFeatureIterator' });
+  assert.deepEqual(iterClass, {
+    diagramId: 'c4-l3-data-model-providers',
+    nodeId: 'feature-iterator',
+  });
+});
+
+test('route builders generate clean URLs and query strings', () => {
+  assert.equal(buildDiagramPath('c4-l2-containers'), '/diagrammi/c4-l2-containers');
+  assert.equal(
+    buildDiagramPath('c4-l3-data-model-providers', 'qgs-geometry'),
+    '/diagrammi/c4-l3-data-model-providers?node=qgs-geometry',
+  );
+  assert.equal(
+    buildChapterPath('03-data-providers-e-modello-dati', 'diagram'),
+    '/capitoli/03-data-providers-e-modello-dati?mode=diagram',
+  );
+  assert.equal(
+    buildExplorerPath({ tab: 'classes', query: 'QgsGeometry' }),
+    '/esploratore?q=QgsGeometry',
+  );
+  assert.equal(
+    buildExplorerPath({ tab: 'modules', layer: 'core' }),
+    '/esploratore?tab=modules&layer=core',
+  );
+  assert.equal(
+    buildReviewPath({ tab: 'glossary' }),
+    '/ripasso?tab=glossary',
+  );
 });
 
 test('parseMarkdownDocument parses YAML frontmatter and extracts headings without code fences', () => {
-  const raw = fs.readFileSync(path.join(rootDir, 'docs/01_panoramica_repository.md'), 'utf8');
+  const raw = fs.readFileSync(
+    path.join(rootDir, 'docs/03_data_providers_e_modello_dati.md'),
+    'utf8',
+  );
   const parsed = parseMarkdownDocument(raw);
-  assert.equal(parsed.frontmatter.id, '01-panoramica-repository');
+  assert.equal(parsed.frontmatter.id, '03-data-providers-e-modello-dati');
   assert.ok(Array.isArray(parsed.frontmatter.key_classes));
   assert.ok(parsed.headings.length >= 5);
   assert.equal(parsed.body.startsWith('---'), false);

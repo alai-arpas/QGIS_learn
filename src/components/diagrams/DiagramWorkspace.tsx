@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import { allDiagramsById, manifest } from '../../data/content';
+import { allDiagramsById, getDiagramShortLabel, manifest } from '../../data/content';
 import { buildDiagramBreadcrumb } from '../../utils/c4Layout';
 import { C4GraphViewer } from './C4GraphViewer';
 import { SequenceStepperViewer } from './SequenceStepperViewer';
@@ -67,14 +67,6 @@ export function DiagramWorkspace({
         >
           {manifest.diagrams.map((entry) => {
             const isSelected = entry.id === diagram.id;
-            const shortName =
-              entry.id === 'c4-l1-context'
-                ? 'L1 Contesto'
-                : entry.id === 'c4-l2-containers'
-                  ? 'L2 Container'
-                  : entry.id === 'c4-l3-core-bridges'
-                    ? 'L3 Core & Bridge'
-                    : 'L3 Sequenza Avvio';
             return (
               <button
                 key={entry.id}
@@ -88,7 +80,7 @@ export function DiagramWorkspace({
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
-                {shortName}
+                {getDiagramShortLabel(entry)}
               </button>
             );
           })}
