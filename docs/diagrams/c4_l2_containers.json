@@ -73,7 +73,8 @@
       "description": "Libreria qgispython: inizializza e pilota l'interprete Python dentro Desktop, Server e qgis_process.",
       "qgis_paths": ["src/python/qgispython.cpp", "src/python/qgspythonutilsimpl.cpp"],
       "metrics": { "cpp_header_files": 4 },
-      "chapter_ids": ["01-panoramica-repository", "02-avvio-e-fondamenti-core"],
+      "chapter_ids": ["01-panoramica-repository", "02-avvio-e-fondamenti-core", "05-bindings-pyqgis-e-plugin"],
+      "drill_down_diagram_id": "c4-l3-pyqgis-plugins",
       "views": ["all", "desktop", "headless", "pyqgis"]
     },
     {
@@ -86,7 +87,8 @@
       "description": "Espone le librerie C++ come moduli Python qgis.core, qgis.gui, qgis.analysis, qgis.3d e qgis.server.",
       "qgis_paths": ["python/CMakeLists.txt", "python/PyQt6/"],
       "metrics": { "py_files": 1486, "sip_files": 1565 },
-      "chapter_ids": ["01-panoramica-repository"],
+      "chapter_ids": ["01-panoramica-repository", "05-bindings-pyqgis-e-plugin"],
+      "drill_down_diagram_id": "c4-l3-pyqgis-plugins",
       "views": ["all", "pyqgis"]
     },
     {

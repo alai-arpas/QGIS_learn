@@ -176,6 +176,36 @@
         "c4-l3-rendering-2d",
         "c4-l3-rendering-sequence"
       ]
+    },
+    {
+      "id": "05-bindings-pyqgis-e-plugin",
+      "order": 5,
+      "file": "docs/05_bindings_pyqgis_e_plugin.md",
+      "status": "completed",
+      "title": "Bindings Python (SIP/PyQt6), src/python e Architettura Plugin",
+      "subtitle": "Da header C++ a PyQGIS tramite sipify.py e SIP 6, embedded Python in src/python, QgisInterface (iface) e ciclo di vita dei plugin C++/Python",
+      "level": "intermedio",
+      "estimated_minutes": 25,
+      "prerequisites": ["02-avvio-e-fondamenti-core"],
+      "tags": ["pyqgis", "sip", "pyqt6", "sipify", "plugins", "iface", "embedded-python"],
+      "qgis_paths": [
+        "python/CMakeLists.txt",
+        "scripts/sipify.py",
+        "src/python/qgispython.cpp",
+        "src/python/qgspythonutilsimpl.cpp",
+        "src/gui/qgisinterface.h",
+        "src/app/qgspluginregistry.h",
+        "python/utils.py"
+      ],
+      "key_classes": [
+        "QgsPythonUtils",
+        "QgsPythonUtilsImpl",
+        "QgisInterface",
+        "QgsPluginRegistry"
+      ],
+      "diagram_ids": [
+        "c4-l3-pyqgis-plugins"
+      ]
     }
   ],
   "diagrams": [
@@ -248,15 +278,19 @@
       "chapter_ids": ["04-rendering-2d-e-mapcanvas"],
       "parent_diagram_id": "c4-l3-rendering-2d",
       "summary": "Sequenza in 8 passi dalla preparazione sul GUI thread al disegno parallelo, PAL e compositing."
+    },
+    {
+      "id": "c4-l3-pyqgis-plugins",
+      "title": "QGIS — C4 Livello 3: Bindings PyQGIS (SIP/PyQt6) e Architettura Plugin",
+      "c4_level": "L3-Component",
+      "kind": "c4-graph",
+      "file": "docs/diagrams/c4_l3_pyqgis_plugins.json",
+      "chapter_ids": ["05-bindings-pyqgis-e-plugin"],
+      "parent_diagram_id": "c4-l2-containers",
+      "summary": "Pipeline sipify.py -> SIP 6 -> moduli qgis._*, ponte embedded qgispython, QgisInterface (iface) e ciclo di vita plugin."
     }
   ],
   "planned_chapters": [
-    {
-      "id": "05-bindings-pyqgis-e-plugin",
-      "order": 5,
-      "title": "Bindings Python (SIP/PyQt6), src/python e Architettura Plugin",
-      "prerequisites": ["02-avvio-e-fondamenti-core"]
-    },
     {
       "id": "06-analysis-processing-e-cli",
       "order": 6,
@@ -606,6 +640,30 @@
       "role": "Classe base degli strumenti interattivi su QgsMapCanvas (Pan, Zoom, Identify, Digitizing, VertexTool) con overlay QgsRubberBand.",
       "chapters": ["04-rendering-2d-e-mapcanvas"],
       "related": ["QgsMapCanvas"]
+    },
+    {
+      "name": "QgisInterface",
+      "module": "qgis_gui",
+      "header": "src/gui/qgisinterface.h",
+      "role": "Classe astratta esposta ai plugin come oggetto globale iface; implementata da QgisAppInterface in src/app.",
+      "chapters": ["05-bindings-pyqgis-e-plugin"],
+      "related": ["QgisApp", "QgsPluginRegistry"]
+    },
+    {
+      "name": "QgsPluginRegistry",
+      "module": "qgis_app",
+      "header": "src/app/qgspluginregistry.h",
+      "role": "Gestisce caricamento, compatibilità di versione e scaricamento sia dei plugin C++ (QLibrary) sia dei plugin Python (via QgsPythonUtils).",
+      "chapters": ["02-avvio-e-fondamenti-core", "05-bindings-pyqgis-e-plugin"],
+      "related": ["QgisInterface", "QgsPythonUtilsImpl"]
+    },
+    {
+      "name": "QgsPythonUtilsImpl",
+      "module": "qgis_python",
+      "header": "src/python/qgspythonutilsimpl.h",
+      "role": "Implementazione del bridge C++/CPython caricata dinamicamente da libqgispython; gestisce GIL, PYQGIS_STARTUP e chiamate a qgis.utils.",
+      "chapters": ["05-bindings-pyqgis-e-plugin"],
+      "related": ["QgsPluginRegistry", "QgisApp"]
     }
   ],
   "glossary": [
@@ -636,6 +694,10 @@
     {
       "term": "PAL (Placement Automated Labeling)",
       "definition": "Motore di ottimizzazione combinatoria integrato in src/core/pal/ usato da QgsLabelingEngine per posizionare le etichette di tutti i layer evitando collisioni."
+    },
+    {
+      "term": "sipify.py",
+      "definition": "Generatore Python in scripts/sipify.py che analizza gli header C++ annotati con macro SIP_* e produce automaticamente i file .sip in python/PyQt6/."
     }
   ],
   "flashcards": [
@@ -716,6 +778,24 @@
       "chapter_id": "04-rendering-2d-e-mapcanvas",
       "question": "In che ordine QgsLabelingEngine disegna sfondi/callout e testi delle etichette?",
       "answer": "Dopo che PAL ha risolto le posizioni globali, disegna prima drawLabelBackground() per tutti i provider (sfondi e callout sempre sotto) e poi drawLabel() per i testi."
+    },
+    {
+      "id": "fc-05-01",
+      "chapter_id": "05-bindings-pyqgis-e-plugin",
+      "question": "Qual è il ruolo di scripts/sipify.py nel build di PyQGIS?",
+      "answer": "Converte automaticamente gli header C++ annotati (SIP_SKIP, SIP_FACTORY, SIP_TRANSFER...) in file .sip dentro python/PyQt6/, che SIP 6 compila nei moduli binari qgis._* e stub .pyi."
+    },
+    {
+      "id": "fc-05-02",
+      "chapter_id": "05-bindings-pyqgis-e-plugin",
+      "question": "Perché i plugin parlano con QgisInterface (iface) invece che con QgisApp?",
+      "answer": "QgisApp è interna all'eseguibile Desktop; QgisInterface (in qgis_gui) è il contratto pubblico astratto e stabile esposto ai plugin C++ e Python."
+    },
+    {
+      "id": "fc-05-03",
+      "chapter_id": "05-bindings-pyqgis-e-plugin",
+      "question": "Quali sono i 3 metodi chiave del ciclo di vita di un plugin Python Desktop?",
+      "answer": "classFactory(iface) al caricamento (loadPlugin), initGui() all'attivazione UI (startPlugin) e unload() allo scaricamento (unloadPlugin)."
     }
   ]
 }
