@@ -2,8 +2,11 @@
 
 Spazio personale di studio per comprendere in profondità l'architettura, i moduli C++/Python e i meccanismi interni di **QGIS**, costruendo documentazione progressiva e un dataset strutturato pronto per un'app didattica interattiva in **React + TypeScript** (sviluppata con **Google AI Studio**).
 
-> **Nota sulla policy QGIS (QEP-408 / `AGENTS.md`)**
-> Il repository QGIS (`../QGIS`) viene consultato **esclusivamente in sola lettura** a scopo didattico. Nessun file viene modificato in `../QGIS` e nessun codice o testo prodotto qui è destinato a contributi, PR, issue o review verso il progetto QGIS.
+> **Nota sullo scopo del progetto e policy QGIS (QEP-408 / `AGENTS.md`)**
+> Questo è un repository **personale, indipendente ed esclusivamente didattico** creato per studiare l'architettura di QGIS. Non è documentazione ufficiale del progetto QGIS. Il repository QGIS (`../QGIS`) viene consultato **esclusivamente in sola lettura**; nessun file viene modificato in QGIS e nessun codice, testo o materiale prodotto qui è destinato a pull request, issue, review o contributi verso i repository ufficiali di QGIS.
+
+> **Project Purpose & QGIS AI Policy Notice (English)**
+> This is an **independent, personal learning repository** created solely to study and understand the internal architecture of QGIS (documentation, C4 diagrams, and an interactive learning app). It is **not** official QGIS documentation. The QGIS source repository is accessed strictly in **read-only** mode; no files are modified in QGIS, and no AI-assisted code, text, or content from this repository is intended for pull requests, issues, comments, reviews, or any contributions to upstream QGIS repositories, in full compliance with [QGIS QEP-408](https://github.com/qgis/QGIS-Enhancement-Proposals/blob/master/qep-408-ai-tool-policy.md) and `AGENTS.md`.
 
 ---
 
