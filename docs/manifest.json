@@ -138,6 +138,44 @@
       "diagram_ids": [
         "c4-l3-data-model-providers"
       ]
+    },
+    {
+      "id": "04-rendering-2d-e-mapcanvas",
+      "order": 4,
+      "file": "docs/04_rendering_2d_e_mapcanvas.md",
+      "status": "completed",
+      "title": "Pipeline di Rendering 2D, Symbology, PAL e QgsMapCanvas",
+      "subtitle": "Rendering asincrono multi-thread con QgsMapRendererParallelJob, QgsMapLayerRenderer, Symbology, etichettatura PAL e interazione su QgsMapCanvas",
+      "level": "intermedio",
+      "estimated_minutes": 25,
+      "prerequisites": ["03-data-providers-e-modello-dati"],
+      "tags": ["rendering", "mapcanvas", "symbology", "pal", "labeling", "qtconcurrent", "multithreading", "maptools"],
+      "qgis_paths": [
+        "src/core/maprenderer/qgsmaprendererjob.h",
+        "src/core/maprenderer/qgsmaprendererparalleljob.cpp",
+        "src/core/qgsmaplayerrenderer.h",
+        "src/core/symbology/qgsrenderer.h",
+        "src/core/labeling/qgslabelingengine.h",
+        "src/gui/qgsmapcanvas.h",
+        "src/gui/qgsmapcanvas.cpp"
+      ],
+      "key_classes": [
+        "QgsMapCanvas",
+        "QgsMapSettings",
+        "QgsMapRendererJob",
+        "QgsMapRendererParallelJob",
+        "QgsMapRendererCache",
+        "QgsMapLayerRenderer",
+        "QgsRenderContext",
+        "QgsFeatureRenderer",
+        "QgsSymbol",
+        "QgsLabelingEngine",
+        "QgsMapTool"
+      ],
+      "diagram_ids": [
+        "c4-l3-rendering-2d",
+        "c4-l3-rendering-sequence"
+      ]
     }
   ],
   "diagrams": [
@@ -190,15 +228,29 @@
       "chapter_ids": ["03-data-providers-e-modello-dati"],
       "parent_diagram_id": "c4-l2-containers",
       "summary": "Discovery via QgsProviderRegistry, QgsVectorLayer ed EditBuffer, QgsFeatureIterator, QgsGeometry/GEOS e QgsRasterPipe."
+    },
+    {
+      "id": "c4-l3-rendering-2d",
+      "title": "QGIS — C4 Livello 3: Pipeline di Rendering 2D, Symbology, PAL e Canvas",
+      "c4_level": "L3-Component",
+      "kind": "c4-graph",
+      "file": "docs/diagrams/c4_l3_rendering_2d.json",
+      "chapter_ids": ["04-rendering-2d-e-mapcanvas"],
+      "parent_diagram_id": "c4-l2-containers",
+      "summary": "Rendering parallelo via QtConcurrent, QgsMapLayerRenderer lock-free, Symbology, PAL e QgsMapCanvas."
+    },
+    {
+      "id": "c4-l3-rendering-sequence",
+      "title": "Pipeline di Rendering 2D Parallelo — Sequenza Step-by-Step",
+      "c4_level": "L3-Component",
+      "kind": "sequence-flow",
+      "file": "docs/diagrams/c4_l3_rendering_sequence.json",
+      "chapter_ids": ["04-rendering-2d-e-mapcanvas"],
+      "parent_diagram_id": "c4-l3-rendering-2d",
+      "summary": "Sequenza in 8 passi dalla preparazione sul GUI thread al disegno parallelo, PAL e compositing."
     }
   ],
   "planned_chapters": [
-    {
-      "id": "04-rendering-2d-e-mapcanvas",
-      "order": 4,
-      "title": "Pipeline di Rendering 2D, Symbology, PAL e QgsMapCanvas",
-      "prerequisites": ["03-data-providers-e-modello-dati"]
-    },
     {
       "id": "05-bindings-pyqgis-e-plugin",
       "order": 5,
@@ -506,6 +558,54 @@
       "role": "Catena ordinata e clonabile di QgsRasterInterface (Provider -> Nuller -> Projector -> Renderer -> Filtri) per l'elaborazione di blocchi pixel.",
       "chapters": ["03-data-providers-e-modello-dati"],
       "related": ["QgsRasterLayer"]
+    },
+    {
+      "name": "QgsMapSettings",
+      "module": "qgis_core",
+      "header": "src/core/qgsmapsettings.h",
+      "role": "Configurazione immutabile di un render mappa: extent, outputSize, DPI, destinationCrs, layer visibili, expressionContext e flag.",
+      "chapters": ["04-rendering-2d-e-mapcanvas"],
+      "related": ["QgsMapCanvas", "QgsMapRendererParallelJob"]
+    },
+    {
+      "name": "QgsMapRendererParallelJob",
+      "module": "qgis_core",
+      "header": "src/core/maprenderer/qgsmaprendererparalleljob.h",
+      "role": "Job asincrono che renderizza ogni layer in parallelo su QThreadPool (QtConcurrent::map), esegue PAL e compone l'immagine finale.",
+      "chapters": ["04-rendering-2d-e-mapcanvas"],
+      "related": ["QgsMapCanvas", "QgsMapSettings", "QgsMapLayerRenderer", "QgsMapRendererCache", "QgsLabelingEngine"]
+    },
+    {
+      "name": "QgsMapLayerRenderer",
+      "module": "qgis_core",
+      "header": "src/core/qgsmaplayerrenderer.h",
+      "role": "Snapshot isolato e thread-safe di un layer: creato sul GUI thread tramite createMapRenderer() ed eseguito su worker thread tramite render().",
+      "chapters": ["04-rendering-2d-e-mapcanvas"],
+      "related": ["QgsMapRendererParallelJob", "QgsFeatureRenderer"]
+    },
+    {
+      "name": "QgsFeatureRenderer",
+      "module": "qgis_core",
+      "header": "src/core/symbology/qgsrenderer.h",
+      "role": "Classe base dei renderer vettoriali 2D (Single, Categorized, Graduated, RuleBased, Heatmap, PointCluster, 2.5D) che associano feature a QgsSymbol.",
+      "chapters": ["04-rendering-2d-e-mapcanvas"],
+      "related": ["QgsMapLayerRenderer", "QgsSymbol"]
+    },
+    {
+      "name": "QgsLabelingEngine",
+      "module": "qgis_core",
+      "header": "src/core/labeling/qgslabelingengine.h",
+      "role": "Motore globale di etichettatura che integra PAL per risolvere collisioni cross-layer e disegnare background/callout e testi.",
+      "chapters": ["04-rendering-2d-e-mapcanvas"],
+      "related": ["QgsMapRendererParallelJob"]
+    },
+    {
+      "name": "QgsMapTool",
+      "module": "qgis_gui",
+      "header": "src/gui/maptools/qgsmaptool.h",
+      "role": "Classe base degli strumenti interattivi su QgsMapCanvas (Pan, Zoom, Identify, Digitizing, VertexTool) con overlay QgsRubberBand.",
+      "chapters": ["04-rendering-2d-e-mapcanvas"],
+      "related": ["QgsMapCanvas"]
     }
   ],
   "glossary": [
@@ -532,6 +632,10 @@
     {
       "term": "Expression Pushdown",
       "definition": "Compilazione di una QgsExpression di filtro nella query nativa del data provider (es. SQL WHERE) indicata da QgsAbstractFeatureIterator::CompileStatus."
+    },
+    {
+      "term": "PAL (Placement Automated Labeling)",
+      "definition": "Motore di ottimizzazione combinatoria integrato in src/core/pal/ usato da QgsLabelingEngine per posizionare le etichette di tutti i layer evitando collisioni."
     }
   ],
   "flashcards": [
@@ -594,6 +698,24 @@
       "chapter_id": "03-data-providers-e-modello-dati",
       "question": "Qual è il ruolo di QgsVectorLayerEditBuffer?",
       "answer": "Accumula in memoria tutte le modifiche vettoriali tra startEditing() e commitChanges() o rollBack(), proteggendo la sorgente dati sottostante finché l'utente non conferma."
+    },
+    {
+      "id": "fc-04-01",
+      "chapter_id": "04-rendering-2d-e-mapcanvas",
+      "question": "Come garantisce QGIS il rendering multi-thread senza lock sui layer?",
+      "answer": "Sul GUI thread createMapRenderer() crea uno snapshot isolato (QgsMapLayerRenderer) tramite Copy-on-Write; i worker thread (QtConcurrent::map) chiamano render() solo sullo snapshot senza toccare il QgsMapLayer."
+    },
+    {
+      "id": "fc-04-02",
+      "chapter_id": "04-rendering-2d-e-mapcanvas",
+      "question": "Quale QgsMapRendererJob si usa per esportare PDF/SVG vettoriali e perché non ParallelJob?",
+      "answer": "Si usa QgsMapRendererCustomPainterJob (con ForceVectorOutput), perché QgsMapRendererParallelJob renderizza ogni layer su una QImage raster separata per il compositing."
+    },
+    {
+      "id": "fc-04-03",
+      "chapter_id": "04-rendering-2d-e-mapcanvas",
+      "question": "In che ordine QgsLabelingEngine disegna sfondi/callout e testi delle etichette?",
+      "answer": "Dopo che PAL ha risolto le posizioni globali, disegna prima drawLabelBackground() per tutti i provider (sfondi e callout sempre sotto) e poi drawLabel() per i testi."
     }
   ]
 }

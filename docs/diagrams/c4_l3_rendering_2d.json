@@ -1,0 +1,153 @@
+{
+  "schema_version": "1.0.0",
+  "id": "c4-l3-rendering-2d",
+  "title": "QGIS — C4 Livello 3: Pipeline di Rendering 2D, Symbology, PAL e Canvas",
+  "subtitle": "Rendering parallelo con QtConcurrent, snapshot QgsMapLayerRenderer, Symbology a 3 livelli, PAL e QgsMapCanvas",
+  "c4_level": "L3-Component",
+  "kind": "c4-graph",
+  "parent_diagram_id": "c4-l2-containers",
+  "chapter_ids": ["04-rendering-2d-e-mapcanvas"],
+  "available_views": [
+    { "id": "all", "label": "Pipeline completa", "description": "Interazione Canvas + Job Paralleli + Symbology + PAL" },
+    { "id": "jobs", "label": "Motore Asincrono & Cache", "description": "QgsMapCanvas, QgsMapSettings, ParallelJob, Cache e LayerRenderer" },
+    { "id": "symbology", "label": "Symbology & PAL", "description": "FeatureRenderer, Symbol/SymbolLayer, LabelingEngine e PAL" }
+  ],
+  "boundaries": [
+    { "id": "b-render-gui", "label": "qgis_gui — Canvas & Interazione Utente", "layer": "ui" },
+    { "id": "b-render-jobs", "label": "qgis_core — Orchestrazione Job & Cache", "layer": "core" },
+    { "id": "b-render-sym", "label": "qgis_core — Symbology & Labeling (PAL)", "layer": "core" }
+  ],
+  "nodes": [
+    {
+      "id": "r-mapcanvas",
+      "label": "QgsMapCanvas",
+      "c4_type": "component",
+      "layer": "ui",
+      "boundary_id": "b-render-gui",
+      "technology": "QGraphicsView + QgsMapCanvasMap",
+      "description": "Avvia/cancella i job di rendering, gestisce preview ai margini e visualizza il composito finale.",
+      "qgis_paths": ["src/gui/qgsmapcanvas.h", "src/gui/qgsmapcanvas.cpp"],
+      "related_classes": ["QgsMapCanvas", "QgsMapTool"],
+      "chapter_ids": ["04-rendering-2d-e-mapcanvas"],
+      "drill_down_diagram_id": "c4-l3-rendering-sequence",
+      "views": ["all", "jobs"]
+    },
+    {
+      "id": "r-maptools",
+      "label": "QgsMapTool & QgsRubberBand",
+      "c4_type": "component",
+      "layer": "ui",
+      "boundary_id": "b-render-gui",
+      "technology": "QGraphicsItem Overlay",
+      "description": "Gestisce Pan, Zoom, Identify, Digitizing e disegna overlay temporanei senza rilanciare il render della mappa.",
+      "qgis_paths": ["src/gui/maptools/"],
+      "related_classes": ["QgsMapTool"],
+      "chapter_ids": ["04-rendering-2d-e-mapcanvas"],
+      "views": ["all", "jobs"]
+    },
+    {
+      "id": "r-mapsettings",
+      "label": "QgsMapSettings",
+      "c4_type": "component",
+      "layer": "core",
+      "boundary_id": "b-render-jobs",
+      "technology": "Snapshot Immutabile",
+      "description": "Incapsula extent, outputSize, DPI, destinationCrs, lista layer, expressionContext e MapSettingsFlags.",
+      "qgis_paths": ["src/core/qgsmapsettings.h"],
+      "related_classes": ["QgsMapSettings"],
+      "chapter_ids": ["04-rendering-2d-e-mapcanvas"],
+      "views": ["all", "jobs"]
+    },
+    {
+      "id": "r-parallel-job",
+      "label": "QgsMapRendererParallelJob",
+      "c4_type": "component",
+      "layer": "core",
+      "boundary_id": "b-render-jobs",
+      "technology": "QtConcurrent::map + QThreadPool",
+      "description": "Coordina prepareJobs (GUI), render parallelo per layer (worker), fase PAL, second pass e compositing finale.",
+      "qgis_paths": ["src/core/maprenderer/qgsmaprendererparalleljob.cpp", "src/core/maprenderer/qgsmaprendererjob.h"],
+      "related_classes": ["QgsMapRendererParallelJob", "QgsMapRendererJob"],
+      "chapter_ids": ["04-rendering-2d-e-mapcanvas"],
+      "drill_down_diagram_id": "c4-l3-rendering-sequence",
+      "views": ["all", "jobs"]
+    },
+    {
+      "id": "r-cache",
+      "label": "QgsMapRendererCache",
+      "c4_type": "component",
+      "layer": "core",
+      "boundary_id": "b-render-jobs",
+      "technology": "Cache QImage per Layer",
+      "description": "Memorizza l'immagine già renderizzata di ciascun layer per saltare il ridisegno dei layer invariati.",
+      "qgis_paths": ["src/core/maprenderer/qgsmaprenderercache.h"],
+      "related_classes": ["QgsMapRendererCache"],
+      "chapter_ids": ["04-rendering-2d-e-mapcanvas"],
+      "views": ["all", "jobs"]
+    },
+    {
+      "id": "r-layer-renderer",
+      "label": "QgsMapLayerRenderer",
+      "c4_type": "component",
+      "layer": "core",
+      "boundary_id": "b-render-jobs",
+      "technology": "Snapshot Lock-Free + QgsFeedback",
+      "description": "Creato su GUI thread da createMapRenderer(), esegue render() su worker thread con QgsRenderContext.",
+      "qgis_paths": ["src/core/qgsmaplayerrenderer.h"],
+      "related_classes": ["QgsMapLayerRenderer", "QgsRenderContext"],
+      "chapter_ids": ["04-rendering-2d-e-mapcanvas"],
+      "views": ["all", "jobs", "symbology"]
+    },
+    {
+      "id": "r-feature-renderer",
+      "label": "QgsFeatureRenderer",
+      "c4_type": "component",
+      "layer": "core",
+      "boundary_id": "b-render-sym",
+      "technology": "Single / Categorized / Graduated / Rule / Heatmap",
+      "description": "Seleziona il QgsSymbol appropriato per ogni feature vettoriale e gestisce i symbol levels.",
+      "qgis_paths": ["src/core/symbology/qgsrenderer.h"],
+      "related_classes": ["QgsFeatureRenderer"],
+      "chapter_ids": ["04-rendering-2d-e-mapcanvas"],
+      "views": ["all", "symbology"]
+    },
+    {
+      "id": "r-symbol",
+      "label": "QgsSymbol / SymbolLayer / PaintEffect",
+      "c4_type": "component",
+      "layer": "core",
+      "boundary_id": "b-render-sym",
+      "technology": "QPainter + Data-Defined Overrides",
+      "description": "Disegna marker, linee e riempimenti componibili con espressioni dinamiche, blend modes ed effetti.",
+      "qgis_paths": ["src/core/symbology/"],
+      "related_classes": ["QgsSymbol"],
+      "chapter_ids": ["04-rendering-2d-e-mapcanvas"],
+      "views": ["all", "symbology"]
+    },
+    {
+      "id": "r-pal",
+      "label": "QgsLabelingEngine + PAL",
+      "c4_type": "component",
+      "layer": "core",
+      "boundary_id": "b-render-sym",
+      "technology": "Placement Automated Labeling",
+      "description": "Raccoglie candidati e ostacoli da tutti i layer, calcola posizioni senza sovrapposizioni e disegna callout/testi.",
+      "qgis_paths": ["src/core/labeling/qgslabelingengine.h", "src/core/pal/"],
+      "related_classes": ["QgsLabelingEngine"],
+      "chapter_ids": ["04-rendering-2d-e-mapcanvas"],
+      "views": ["all", "symbology"]
+    }
+  ],
+  "edges": [
+    { "id": "re1", "source": "r-maptools", "target": "r-mapcanvas", "label": "Pan/Zoom/Overlay", "kind": "calls", "views": ["all", "jobs"] },
+    { "id": "re2", "source": "r-mapcanvas", "target": "r-mapsettings", "label": "Prepara snapshot", "kind": "uses", "views": ["all", "jobs"] },
+    { "id": "re3", "source": "r-mapcanvas", "target": "r-parallel-job", "label": "start() / cancel()", "kind": "calls", "views": ["all", "jobs"] },
+    { "id": "re4", "source": "r-parallel-job", "target": "r-mapsettings", "label": "Legge config immutabile", "kind": "uses", "views": ["all", "jobs"] },
+    { "id": "re5", "source": "r-parallel-job", "target": "r-cache", "label": "Lookup/store QImage", "kind": "uses", "views": ["all", "jobs"] },
+    { "id": "re6", "source": "r-parallel-job", "target": "r-layer-renderer", "label": "QtConcurrent::map(render)", "kind": "calls", "views": ["all", "jobs"] },
+    { "id": "re7", "source": "r-layer-renderer", "target": "r-feature-renderer", "label": "Renderizza feature", "kind": "calls", "views": ["all", "symbology"] },
+    { "id": "re8", "source": "r-feature-renderer", "target": "r-symbol", "label": "Disegna simboli su QPainter", "kind": "calls", "views": ["all", "symbology"] },
+    { "id": "re9", "source": "r-layer-renderer", "target": "r-pal", "label": "Registra candidati/ostacoli", "kind": "calls", "views": ["all", "symbology"] },
+    { "id": "re10", "source": "r-parallel-job", "target": "r-pal", "label": "Risolve layout e disegna etichette", "kind": "calls", "views": ["all", "symbology"] }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "schema_version": "1.0.0",
+  "id": "c4-l3-rendering-sequence",
+  "title": "Pipeline di Rendering 2D Parallelo — Sequenza Step-by-Step",
+  "subtitle": "Come QgsMapCanvas, QgsMapRendererParallelJob, QThreadPool e PAL collaborano per disegnare la mappa senza bloccare la UI",
+  "c4_level": "L3-Component",
+  "kind": "sequence-flow",
+  "parent_diagram_id": "c4-l3-rendering-2d",
+  "chapter_ids": ["04-rendering-2d-e-mapcanvas"],
+  "participants": [
+    { "id": "canvas", "label": "QgsMapCanvas", "module": "qgis_gui", "layer": "ui", "description": "Widget mappa sul GUI thread" },
+    { "id": "job", "label": "QgsMapRendererParallelJob", "module": "qgis_core", "layer": "core", "description": "Coordinatore del job asincrono" },
+    { "id": "cache", "label": "QgsMapRendererCache", "module": "qgis_core", "layer": "core", "description": "Cache QImage per layer" },
+    { "id": "layer", "label": "QgsMapLayer", "module": "qgis_core", "layer": "core", "description": "Layer del progetto sul GUI thread" },
+    { "id": "workers", "label": "QThreadPool (QtConcurrent)", "module": "qgis_core", "layer": "core", "description": "Worker threads paralleli" },
+    { "id": "pal", "label": "QgsLabelingEngine (PAL)", "module": "qgis_core", "layer": "core", "description": "Motore globale etichette" }
+  ],
+  "steps": [
+    {
+      "order": 1,
+      "phase": "gui-init",
+      "from": "canvas",
+      "to": "job",
+      "action": "new QgsMapRendererParallelJob(renderSettings) -> start()",
+      "detail": "QgsMapCanvas cancella l'eventuale job precedente, congela lo snapshot QgsMapSettings e lancia il nuovo job.",
+      "source_ref": "src/gui/qgsmapcanvas.cpp:865-873",
+      "key_classes": ["QgsMapCanvas", "QgsMapSettings", "QgsMapRendererParallelJob"]
+    },
+    {
+      "order": 2,
+      "phase": "core-init",
+      "from": "job",
+      "to": "cache",
+      "action": "prepareLabelCache() + verifica cache layer",
+      "detail": "Controlla quali layer hanno già un'immagine QImage valida in QgsMapRendererCache per evitare ridisegni inutili.",
+      "source_ref": "src/core/maprenderer/qgsmaprendererparalleljob.cpp:69",
+      "key_classes": ["QgsMapRendererCache"]
+    },
+    {
+      "order": 3,
+      "phase": "core-init",
+      "from": "job",
+      "to": "layer",
+      "action": "prepareJobs() -> layer->createMapRenderer(context)",
+      "detail": "Sul thread GUI ogni layer non in cache crea un QgsMapLayerRenderer isolato (clone stile + FeatureSource/RasterPipe Copy-on-Write).",
+      "source_ref": "src/core/qgsmaplayerrenderer.h:47",
+      "key_classes": ["QgsMapLayer", "QgsMapLayerRenderer", "QgsRenderContext"],
+      "callout": "Nessun mutex durante il disegno: da questo punto in poi i worker non toccano più il QgsMapLayer originale."
+    },
+    {
+      "order": 4,
+      "phase": "runtime",
+      "from": "job",
+      "to": "workers",
+      "action": "QtConcurrent::map(mLayerJobs, renderLayerStatic)",
+      "detail": "Lancia in parallelo su QThreadPool il metodo render() di tutti i QgsMapLayerRenderer su QImage separate.",
+      "source_ref": "src/core/maprenderer/qgsmaprendererparalleljob.cpp:80",
+      "key_classes": ["QgsMapRendererParallelJob", "QgsFeatureRenderer", "QgsSymbol"]
+    },
+    {
+      "order": 5,
+      "phase": "runtime",
+      "from": "workers",
+      "to": "pal",
+      "action": "Registrazione candidati etichette e ostacoli",
+      "detail": "Mentre i layer disegnano geometrie, i rispettivi QgsAbstractLabelProvider popolano il QgsLabelingEngine con i candidati.",
+      "source_ref": "src/core/labeling/qgslabelingengine.h:84",
+      "key_classes": ["QgsLabelingEngine"]
+    },
+    {
+      "order": 6,
+      "phase": "runtime",
+      "from": "job",
+      "to": "pal",
+      "action": "renderLayersFinished() -> Fase RenderingLabels (PAL)",
+      "detail": "Terminati tutti i layer, PAL calcola il posizionamento ottimale globale senza sovrapposizioni e disegna prima background/callout poi testi.",
+      "source_ref": "src/core/maprenderer/qgsmaprendererparalleljob.cpp:104",
+      "key_classes": ["QgsLabelingEngine"]
+    },
+    {
+      "order": 7,
+      "phase": "runtime",
+      "from": "job",
+      "to": "workers",
+      "action": "Eventuale RenderingSecondPass + Compositing finale",
+      "detail": "Esegue eventuali layer renderAboveLabels / selective masking e fonde tutte le QImage rispettando opacità e QPainter::CompositionMode.",
+      "source_ref": "src/core/maprenderer/qgsmaprendererparalleljob.cpp:72, 113",
+      "key_classes": ["QgsMapRendererParallelJob"]
+    },
+    {
+      "order": 8,
+      "phase": "runtime",
+      "from": "job",
+      "to": "canvas",
+      "action": "emit finished() -> QgsMapCanvas::rendererJobFinished()",
+      "detail": "Consegna la QImage finale, i QgsRenderedItemResults e gli eventuali errori al thread GUI, che aggiorna QgsMapCanvasMap.",
+      "source_ref": "src/gui/qgsmapcanvas.cpp:869, 919",
+      "key_classes": ["QgsMapCanvas"]
+    }
+  ]
+}
