@@ -47,7 +47,8 @@
       "description": "Map server headless per WMS, WMTS, WFS, WFS3 (OGC API Features), WCS e landing page.",
       "qgis_paths": ["src/server/CMakeLists.txt", "src/server/services/"],
       "metrics": { "cpp_header_files": 179 },
-      "chapter_ids": ["01-panoramica-repository"],
+      "chapter_ids": ["01-panoramica-repository", "07-qgis-3d-e-server"],
+      "drill_down_diagram_id": "c4-l3-3d-and-server",
       "views": ["all", "headless"]
     },
     {
@@ -130,7 +131,8 @@
       "description": "Motore 3D per terreni, chunk, shader, luci, materiali e simboli 3D.",
       "qgis_paths": ["src/3d/"],
       "metrics": { "cpp_header_files": 311 },
-      "chapter_ids": ["01-panoramica-repository"],
+      "chapter_ids": ["01-panoramica-repository", "07-qgis-3d-e-server"],
+      "drill_down_diagram_id": "c4-l3-3d-and-server",
       "views": ["all", "desktop"]
     },
     {

@@ -238,6 +238,40 @@
       "diagram_ids": [
         "c4-l3-processing-analysis"
       ]
+    },
+    {
+      "id": "07-qgis-3d-e-server",
+      "order": 7,
+      "file": "docs/07_qgis_3d_e_server.md",
+      "status": "completed",
+      "title": "QGIS 3D (Qt3D) e QGIS Server (FastCGI / OGC)",
+      "subtitle": "Scena Qt3D ECS, quadtree asincrono QgsChunkedEntity, Framegraph multi-pass, e architettura headless FastCGI / OGC API di QGIS Server",
+      "level": "avanzato",
+      "estimated_minutes": 25,
+      "prerequisites": ["04-rendering-2d-e-mapcanvas"],
+      "tags": ["3d", "qt3d", "chunks", "framegraph", "server", "fastcgi", "ogc-api", "wms", "wfs"],
+      "qgis_paths": [
+        "src/3d/qgs3dmapscene.h",
+        "src/3d/chunks/qgschunkedentity.h",
+        "src/3d/framegraph/",
+        "src/server/CMakeLists.txt",
+        "src/server/qgsserver.h",
+        "src/server/qgsserverapi.h",
+        "src/server/services/CMakeLists.txt"
+      ],
+      "key_classes": [
+        "Qgs3DMapScene",
+        "QgsChunkedEntity",
+        "QgsFrameGraph",
+        "QgsServer",
+        "QgsServiceRegistry",
+        "QgsServerApi",
+        "QgsConfigCache",
+        "QgsAccessControlFilter"
+      ],
+      "diagram_ids": [
+        "c4-l3-3d-and-server"
+      ]
     }
   ],
   "diagrams": [
@@ -330,15 +364,19 @@
       "chapter_ids": ["06-analysis-processing-e-cli"],
       "parent_diagram_id": "c4-l2-containers",
       "summary": "QgsProcessingRegistry, 315 algoritmi nativi C++, motori analitici, modelli .model3, provider Python e CLI headless."
+    },
+    {
+      "id": "c4-l3-3d-and-server",
+      "title": "QGIS — C4 Livello 3: QGIS 3D (Qt3D) e QGIS Server (FastCGI / OGC)",
+      "c4_level": "L3-Component",
+      "kind": "c4-graph",
+      "file": "docs/diagrams/c4_l3_3d_and_server.json",
+      "chapter_ids": ["07-qgis-3d-e-server"],
+      "parent_diagram_id": "c4-l2-containers",
+      "summary": "Scena ECS Qt3D, quadtree LOD QgsChunkedEntity, Framegraph multi-pass e pipeline FastCGI/OGC di QgsServer."
     }
   ],
   "planned_chapters": [
-    {
-      "id": "07-qgis-3d-e-server",
-      "order": 7,
-      "title": "QGIS 3D (Qt3D) e QGIS Server (FastCGI / OGC)",
-      "prerequisites": ["04-rendering-2d-e-mapcanvas"]
-    },
     {
       "id": "08-build-cmake-vcpkg-e-test",
       "order": 8,
@@ -732,6 +770,46 @@
       "role": "Orchestratore della CLI headless qgis_process: registra provider C++/Python ed esegue algoritmi con ConsoleFeedback (testo o --json).",
       "chapters": ["06-analysis-processing-e-cli"],
       "related": ["QgsProcessingRegistry", "QgsNativeAlgorithms"]
+    },
+    {
+      "name": "Qgs3DMapScene",
+      "module": "qgis_3d",
+      "header": "src/3d/qgs3dmapscene.h",
+      "role": "Entità radice Qt3D della scena 3D: coordina CameraController, QgsTerrainEntity / QgsGlobeEntity, Skybox, luci ed entità chunked.",
+      "chapters": ["07-qgis-3d-e-server"],
+      "related": ["QgsChunkedEntity", "QgsFrameGraph"]
+    },
+    {
+      "name": "QgsChunkedEntity",
+      "module": "qgis_3d",
+      "header": "src/3d/chunks/qgschunkedentity.h",
+      "role": "Streaming gerarchico quadtree/LOD su Qt3D con job asincroni QFuture, budget primitive e rayIntersection() per identify 3D.",
+      "chapters": ["07-qgis-3d-e-server"],
+      "related": ["Qgs3DMapScene"]
+    },
+    {
+      "name": "QgsFrameGraph",
+      "module": "qgis_3d",
+      "header": "src/3d/framegraph/qgsframegraph.h",
+      "role": "Pipeline GPU multi-pass di QGIS 3D: Forward, Shadow, Depth, SSAO, Bloom, Highlights e PostProcessing.",
+      "chapters": ["07-qgis-3d-e-server"],
+      "related": ["Qgs3DMapScene"]
+    },
+    {
+      "name": "QgsServer",
+      "module": "qgis_server",
+      "header": "src/server/qgsserver.h",
+      "role": "Entry point di QGIS Server: gestisce handleRequest() su FastCGI o buffer, QgsConfigCache, QgsCapabilitiesCache e routing via QgsServiceRegistry.",
+      "chapters": ["07-qgis-3d-e-server"],
+      "related": ["QgsServiceRegistry", "QgsServerApi", "QgsProject"]
+    },
+    {
+      "name": "QgsServerApi",
+      "module": "qgis_server",
+      "header": "src/server/qgsserverapi.h",
+      "role": "Classe base delle API RESTful moderne in QGIS Server (wfs3 / OGC API Features, landingpage) instradate via rootPath() e accept(url).",
+      "chapters": ["07-qgis-3d-e-server"],
+      "related": ["QgsServer", "QgsServiceRegistry"]
     }
   ],
   "glossary": [
@@ -876,6 +954,18 @@
       "chapter_id": "06-analysis-processing-e-cli",
       "question": "Quali provider C++ registra direttamente qgis_process all'avvio?",
       "answer": "QgsNativeAlgorithms (315 algoritmi), Qgs3DAlgorithms (se HAVE_3D), QgsPdalAlgorithms (Point Cloud) e QgsProcessingModelProvider (.model3), più opzionalmente i plugin Python via loadPlugins()."
+    },
+    {
+      "id": "fc-07-01",
+      "chapter_id": "07-qgis-3d-e-server",
+      "question": "Come gestisce QGIS 3D il caricamento progressivo di terreni, edifici e point cloud?",
+      "answer": "Tramite QgsChunkedEntity: un quadtree LOD asincrono (QFuture) che carica solo i chunk visibili rispettando soglia geometrica tau e primitivesBudget, e supporta rayIntersection() per l'identify 3D."
+    },
+    {
+      "id": "fc-07-02",
+      "chapter_id": "07-qgis-3d-e-server",
+      "question": "Che differenza c'è tra QgsService e QgsServerApi in QGIS Server?",
+      "answer": "QgsService gestisce i servizi OGC classici (WMS, WMTS, WFS, WCS via parametro SERVICE=); QgsServerApi gestisce API RESTful moderne (WFS3 / OGC API Features, landingpage) instradate via path URL accept(url)."
     }
   ]
 }
