@@ -1,6 +1,47 @@
+---
+id: "01-panoramica-repository"
+order: 1
+title: "Panoramica del Repository QGIS e Architettura Generale"
+subtitle: "Struttura delle cartelle, stack tecnico, dipendenze, dimensioni dei moduli e architettura a strati"
+level: "base"
+estimated_minutes: 15
+prerequisites: []
+tags:
+  - "architettura"
+  - "cmake"
+  - "moduli"
+  - "dipendenze"
+  - "panoramica"
+qgis_version: "4.5.0 Master"
+qgis_commit: "5efa25dd9fc"
+qgis_paths:
+  - "CMakeLists.txt"
+  - "src/CMakeLists.txt"
+  - "python/CMakeLists.txt"
+  - "src/core/qgsapplication.h"
+  - "src/core/qgsmaplayer.h"
+  - "src/core/project/qgsproject.h"
+  - "src/providers/CMakeLists.txt"
+  - "src/server/CMakeLists.txt"
+key_classes:
+  - "QgsApplication"
+  - "QgsProject"
+  - "QgsMapLayer"
+  - "QgsDataProvider"
+  - "QgsMapCanvas"
+---
+
 # 01 — Panoramica del Repository QGIS e Architettura Generale
 
 Analisi iniziale (sola lettura) del repository QGIS alla versione **4.5.0 Master** (`master` @ `5efa25dd9fc`).
+
+## Obiettivi di apprendimento
+
+Al termine di questo capitolo saprai:
+- Orientarti nella struttura delle directory della codebase QGIS.
+- Distinguere lo stack tecnologico e le dipendenze geospaziali obbligatorie da quelle opzionali.
+- Capire la separazione a strati tra librerie headless (`qgis_core`, `qgis_analysis`), librerie UI (`qgis_gui`, `qgis_3d`, `qgis_quick`) e host applicativi (`qgis`, `qgis_server`, `qgis_process`, PyQGIS).
+- Riconoscere i primi concetti cardine: `QgsApplication`, `QgsProject`, i 9 tipi di `QgsMapLayer` e la distinzione tra provider core e provider dinamici.
 
 ---
 
@@ -24,7 +65,7 @@ Dall'analisi del file `CMakeLists.txt` principale emergono le caratteristiche st
 | **Geospatial opzionali** | **SpatiaLite**, **PostgreSQL/PostGIS**, **PDAL**, **MDAL**, **SFCGAL** (`>= 2.0`), **GeographicLib**, **Draco**, **ZSTD**, **LazPerf** | Database spaziali, Point Cloud (LAS/LAZ/EPT/COPC), Mesh (NetCDF/GRIB), geometrie 3D/geodetiche |
 | **UI / Sicurezza / Server** | **QScintilla2**, **Qwt** (`>= 6.2`), **Qt6Keychain**, **QCA** (`qca-ossl`), **FastCGI (Fcgi)**, **OpenCL** | Editor codice, grafici, credenziali sicure e cifratura auth, QGIS Server, accelerazione GPU |
 
-> **Nota curiosa dai file `CMakeLists.txt`:** QGIS genera ben **6 parser Flex/Bison** in fase di build:
+> **Nota dai file `CMakeLists.txt`:** QGIS genera **6 parser Flex/Bison** in fase di build:
 > 1. `QgsExpression` (`src/core/qgsexpressionparser.yy`) — motore di espressioni QGIS
 > 2. `QgsSqlStatement` (`src/core/qgssqlstatementparser.yy`) — analisi query SQL
 > 3. `QgsMeshCalc` (`src/core/mesh/qgsmeshcalcparser.yy`) — calcolatore mesh
@@ -170,8 +211,6 @@ flowchart TB
 
 ### 5.1 `src/core` — Il cuore di QGIS (~52 sottocartelle)
 
-I domini funzionali di `qgis_core` sono organizzati in sottocartelle tematiche:
-
 - **Dati spaziali e modello:** `geometry/`, `vector/`, `raster/`, `mesh/`, `pointcloud/`, `vectortile/`, `tiledscene/`, `providers/`, `proj/`
 - **Progetto e organizzazione:** `project/` (`QgsProject`), `layertree/`, `metadata/`, `settings/`, `validity/`, `externalstorage/`, `browser/`
 - **Cartografia e rendering:** `maprenderer/`, `symbology/`, `painting/`, `effects/`, `labeling/`, `pal/` (algoritmo di posizionamento etichette), `textrenderer/`, `callouts/`, `diagram/`, `scalebar/`, `classification/`, `annotations/`, `layout/`, `elevation/`, `plot/`, `pdf/`, `dxf/`, `3d/`
@@ -179,8 +218,8 @@ I domini funzionali di `qgis_core` sono organizzati in sottocartelle tematiche:
 
 ### 5.2 Tre classi cardinali di `qgis_core`
 
-1. **`QgsApplication`** (`src/core/qgsapplication.h`): sottoclasse di `QApplication`. Centralizza percorsi portabili, profili utente e soprattutto funge da contenitore di **oltre 40 Registry singleton** (es. `QgsRendererRegistry`, `QgsSymbolLayerRegistry`, `QgsProcessingRegistry`, `QgsLayoutItemRegistry`, `QgsDataItemProviderRegistry`, `QgsTaskManager`, `QgsAuthManager`, `QgsMessageLog`, `QgsFontManager`, `QgsSvgCache`, ecc.).
-2. **`QgsProject`** (`src/core/project/qgsproject.h`): incapsula lo stato persistente di un progetto QGIS (`.qgs` / `.qgz`), i layer (`QgsMapLayerStore`), l'albero dei layer (`QgsLayerTree`), CRS, trasformazioni, relazioni, layout, segnalibri, temi mappa, snapping, sensori, profili altimetrici. Esiste sia come singleton globale (`QgsProject::instance()`) sia come istanza standalone (usato ad es. da QGIS Server o test).
+1. **`QgsApplication`** (`src/core/qgsapplication.h`): sottoclasse di `QApplication`. Centralizza percorsi portabili, profili utente e funge da contenitore di **oltre 40 Registry singleton**.
+2. **`QgsProject`** (`src/core/project/qgsproject.h`): incapsula lo stato persistente di un progetto QGIS (`.qgs` / `.qgz`), i layer (`QgsMapLayerStore`), l'albero dei layer (`QgsLayerTree`), CRS, trasformazioni, relazioni, layout, segnalibri, temi mappa, snapping, sensori, profili altimetrici.
 3. **`QgsMapLayer`** (`src/core/qgsmaplayer.h`): classe base polimorfica di tutti i layer caricabili su mappa. In QGIS 4.5 supporta **9 tipi di layer** (`Qgis::LayerType`):
    - `Vector` (`QgsVectorLayer`)
    - `Raster` (`QgsRasterLayer`)
@@ -194,36 +233,43 @@ I domini funzionali di `qgis_core` sono organizzati in sottocartelle tematiche:
 
 ### 5.3 Architettura duale dei Data Provider
 
-Un dettaglio architetturale molto importante scoperto esaminando `src/core/providers/` e `src/providers/`:
-
-- **Provider integrati (built-in) in `src/core/providers/`:** sempre compilati dentro `qgis_core` perché fondamentali: `ogr`, `gdal`, `memory`, `meshmemory`, `arcgis`, `ept`, `copc`, `vpc` (Virtual Point Cloud), `sensorthings`. Qui vivono anche le interfacce base (`QgsDataProvider`, `QgsProviderRegistry`, `QgsProviderMetadata`, `QgsAbstractDatabaseProviderConnection`).
-- **Provider esterni (dinamici/plugin) in `src/providers/`:** compilati come librerie condivise caricate a runtime da `QgsProviderRegistry` (o staticamente se `FORCE_STATIC_LIBS`): `postgres`, `spatialite`, `wms`, `wfs`, `wcs`, `arcgisrest`, `delimitedtext`, `gpx`, `mssql`, `oracle`, `hana`, `mdal`, `pdal`, `grass`, `virtual`, `virtualraster`.
+- **Provider integrati (built-in) in `src/core/providers/`:** compilati direttamente dentro `qgis_core` (`ogr`, `gdal`, `memory`, `meshmemory`, `arcgis`, `ept`, `copc`, `vpc`, `sensorthings`), insieme alle interfacce base (`QgsDataProvider`, `QgsProviderRegistry`, `QgsProviderMetadata`).
+- **Provider esterni (dinamici/plugin) in `src/providers/`:** compilati come librerie condivise caricate a runtime da `QgsProviderRegistry` (`postgres`, `spatialite`, `wms`, `wfs`, `wcs`, `arcgisrest`, `delimitedtext`, `gpx`, `mssql`, `oracle`, `hana`, `mdal`, `pdal`, `grass`, `virtual`, `virtualraster`).
 
 ### 5.4 `src/gui` vs `src/app`
 
-- **`src/gui` (`qgis_gui`)** è una libreria **riusabile** (esposta anche a Python come `qgis.gui` e a Qt Designer via `customwidgets`). Contiene `QgsMapCanvas` (basato su `QGraphicsView`), `maptools/`, `attributetable/`, `editorwidgets/`, `symbology/`, `layout/`, `processing/`, ecc.
-- **`src/app` (`qgis`)** è l'**applicazione Desktop vera e propria** (non esposta come libreria pubblica): contiene `main.cpp`, `QgisApp` (la `QMainWindow` principale), la gestione di menu/toolbar/dock, georeferenziatore, vertextool, opzioni, plugin manager e le integrazioni di alto livello.
-
-### 5.5 `src/analysis`, `src/process` e `python/plugins/processing`
-
-- **`src/analysis` (`qgis_analysis`)** implementa in C++ gli algoritmi di elaborazione geospaziale (`processing/qgsalgorithm*.cpp`), interpolazione, analisi di rete (`network/`), georeferenziazione, calcolatore raster (`raster/`) e analisi mesh/vettoriali.
-- **`python/plugins/processing`** fornisce il framework UI/Python di Processing, modelli, batch processing e i wrapper verso provider esterni (`gdalprovider`, `grassprovider`, `qgisprovider`).
-- **`src/process` (`qgis_process`)** è un eseguibile leggero che avvia `QgsApplication` in modalità headless per lanciare algoritmi Processing da riga di comando (con supporto a `--profile`, `--json`, ecc.).
-
-### 5.6 `src/server` — QGIS Server
-
-Condivide `qgis_core` e `qgis_analysis` ma espone le mappe via **FastCGI** (`qgs_mapserv.fcgi` / `qgis_server`) tramite servizi modulari in `src/server/services/`:
-- `wms`, `wmts`, `wfs`, `wfs3` (OGC API Features), `wcs`, `landingpage`
-- Supporta filtri e plugin server-side (`QgsServerFilter`, `QgsAccessControlFilter`, `QgsServerCacheFilter`).
+- **`src/gui` (`qgis_gui`)**: libreria pubblica e riusabile (esposta a PyQGIS come `qgis.gui` e a Qt Designer via `customwidgets`).
+- **`src/app` (`qgis`)**: applicazione Desktop vera e propria (`main.cpp`, `QgisApp`, menu, toolbar, dock); non è esposta come libreria pubblica.
 
 ---
 
-## 6. Prossimo passo
+## Concetti da ricordare
 
-Questa panoramica mappa "cosa c'è e dove si trova". Per il **Passo 2**, possiamo scendere nel codice reale di uno di questi filoni:
+- QGIS **non** è un monolite GUI: `qgis_core` e `qgis_analysis` funzionano anche in ambienti headless (Server, `qgis_process`, script standalone).
+- **QGIS 4.5** è su **C++20 + Qt 6 + PyQt6/SIP**, non più Qt 5.
+- Esistono **9 tipi di `QgsMapLayer`**, non solo Vector e Raster (include Mesh, PointCloud, VectorTile, TiledScene, Annotation, Group, Plugin).
+- I data provider sono divisi in **built-in** (`src/core/providers/`) e **plugin dinamici** (`src/providers/`).
 
-1. **Fondamenti di `qgis_core` e ciclo di avvio**: cosa succede da `src/app/main.cpp` all'inizializzazione di `QgsApplication`, `QgsProviderRegistry` e `QgsProject`.
-2. **Modello dati e Provider**: `QgsMapLayer`, `QgsVectorLayer`, `QgsDataProvider`, `QgsFeature` e `QgsGeometry`.
-3. **Pipeline di Rendering 2D**: da `QgsMapCanvas` a `QgsMapRendererJob`, threading e `QgsFeatureRenderer`.
-4. **Come funzionano i bindings Python (SIP/PyQt6)** e `src/python`.
-5. **Come si compila e si testa QGIS** (CMake, vcpkg su Windows, CTest).
+---
+
+## Domande di verifica
+
+<details>
+<summary>1. Perché <code>src/gui</code> e <code>src/app</code> sono separati?</summary>
+<code>src/gui</code> (<code>qgis_gui</code>) è una libreria riusabile di widget cartografici (come <code>QgsMapCanvas</code>) esposta anche ai plugin C++/Python tramite <code>qgis.gui</code>. <code>src/app</code> invece contiene la finestra principale e la logica specifica dell'eseguibile Desktop (<code>QgisApp</code>, <code>main.cpp</code>), che assembla i componenti ma non funge da libreria riusabile.
+</details>
+
+<details>
+<summary>2. Quali sono le librerie geospaziali obbligatorie alla base di <code>qgis_core</code>?</summary>
+<strong>GDAL/OGR</strong> (I/O raster e vettoriale), <strong>PROJ</strong> (&gt;= 8.1, sistemi di riferimento e riproiezioni), <strong>GEOS</strong> (operazioni geometriche e topologia), <strong>SQLite3</strong> e <strong>libspatialindex</strong> (indici spaziali R-tree).
+</details>
+
+<details>
+<summary>3. Che differenza c'è tra un provider in <code>src/core/providers/</code> e uno in <code>src/providers/</code>?</summary>
+I provider in <code>src/core/providers/</code> (es. <code>ogr</code>, <code>gdal</code>, <code>memory</code>, <code>ept</code>, <code>copc</code>) sono compilati direttamente dentro <code>qgis_core</code>. Quelli in <code>src/providers/</code> (es. <code>postgres</code>, <code>wms</code>, <code>wfs</code>, <code>spatialite</code>) sono moduli plugin dinamici caricati a runtime da <code>QgsProviderRegistry</code>.
+</details>
+
+<details>
+<summary>4. Come fanno gli eseguibili <code>qgis_server</code> e <code>qgis_process</code> a condividere la cartografia e gli algoritmi con QGIS Desktop?</summary>
+Entrambi linkano direttamente le librerie headless <code>qgis_core</code> e <code>qgis_analysis</code> (e opzionalmente il bridge Python <code>src/python</code>) senza dipendere dall'applicazione Desktop <code>src/app</code>.
+</details>

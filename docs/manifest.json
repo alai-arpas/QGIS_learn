@@ -1,0 +1,381 @@
+{
+  "schema_version": "1.0.0",
+  "project": {
+    "name": "QGIS Learn",
+    "description": "Documentazione strutturata e dataset didattico per studiare l'architettura interna di QGIS.",
+    "qgis_version": "4.5.0 Master",
+    "qgis_branch": "master",
+    "qgis_commit": "5efa25dd9fc",
+    "policy_note": "Studio esclusivamente in sola lettura sul repository QGIS (rispetto QEP-408 / AGENTS.md)."
+  },
+  "chapters": [
+    {
+      "id": "01-panoramica-repository",
+      "order": 1,
+      "file": "docs/01_panoramica_repository.md",
+      "status": "completed",
+      "title": "Panoramica del Repository QGIS e Architettura Generale",
+      "subtitle": "Struttura delle cartelle, stack tecnico, dipendenze, dimensioni dei moduli e architettura a strati",
+      "level": "base",
+      "estimated_minutes": 15,
+      "prerequisites": [],
+      "tags": ["architettura", "cmake", "moduli", "dipendenze", "panoramica"],
+      "qgis_paths": [
+        "CMakeLists.txt",
+        "src/CMakeLists.txt",
+        "python/CMakeLists.txt",
+        "src/core/qgsapplication.h",
+        "src/core/qgsmaplayer.h",
+        "src/core/project/qgsproject.h",
+        "src/providers/CMakeLists.txt",
+        "src/server/CMakeLists.txt"
+      ],
+      "key_classes": [
+        "QgsApplication",
+        "QgsProject",
+        "QgsMapLayer",
+        "QgsDataProvider",
+        "QgsMapCanvas"
+      ]
+    },
+    {
+      "id": "02-avvio-e-fondamenti-core",
+      "order": 2,
+      "file": "docs/02_avvio_e_fondamenti_core.md",
+      "status": "completed",
+      "title": "Ciclo di Avvio, Singleton/Registry e Fondamenti di qgis_core",
+      "subtitle": "Cosa succede da main.cpp all'event loop di Qt, come funzionano QgsApplication, QgsGui, QgsProject e i Bridge",
+      "level": "base",
+      "estimated_minutes": 20,
+      "prerequisites": ["01-panoramica-repository"],
+      "tags": ["core", "lifecycle", "bootstrap", "registry-pattern", "qgsapplication", "qgsproject", "qgisapp", "qgsgui"],
+      "qgis_paths": [
+        "src/app/main.cpp",
+        "src/app/qgisapp.cpp",
+        "src/core/qgsapplication.h",
+        "src/core/qgsapplication.cpp",
+        "src/core/project/qgsproject.h",
+        "src/core/project/qgsproject.cpp",
+        "src/gui/qgsgui.h"
+      ],
+      "key_classes": [
+        "QgsApplication",
+        "QgsApplication::ApplicationMembers",
+        "QgsUserProfileManager",
+        "QgisApp",
+        "QgsGui",
+        "QgsProject",
+        "QgsMapLayerStore",
+        "QgsLayerTree",
+        "QgsLayerTreeRegistryBridge",
+        "QgsLayerTreeMapCanvasBridge",
+        "QgsProviderRegistry",
+        "QgsPluginRegistry"
+      ]
+    }
+  ],
+  "planned_chapters": [
+    {
+      "id": "03-data-providers-e-modello-dati",
+      "order": 3,
+      "title": "Data Providers, QgsMapLayer, Feature e Geometrie",
+      "prerequisites": ["02-avvio-e-fondamenti-core"]
+    },
+    {
+      "id": "04-rendering-2d-e-mapcanvas",
+      "order": 4,
+      "title": "Pipeline di Rendering 2D, Symbology, PAL e QgsMapCanvas",
+      "prerequisites": ["03-data-providers-e-modello-dati"]
+    },
+    {
+      "id": "05-bindings-pyqgis-e-plugin",
+      "order": 5,
+      "title": "Bindings Python (SIP/PyQt6), src/python e Architettura Plugin",
+      "prerequisites": ["02-avvio-e-fondamenti-core"]
+    },
+    {
+      "id": "06-analysis-processing-e-cli",
+      "order": 6,
+      "title": "qgis_analysis, Processing Framework e qgis_process CLI",
+      "prerequisites": ["03-data-providers-e-modello-dati"]
+    },
+    {
+      "id": "07-qgis-3d-e-server",
+      "order": 7,
+      "title": "QGIS 3D (Qt3D) e QGIS Server (FastCGI / OGC)",
+      "prerequisites": ["04-rendering-2d-e-mapcanvas"]
+    },
+    {
+      "id": "08-build-cmake-vcpkg-e-test",
+      "order": 8,
+      "title": "Build System (CMake, vcpkg) e Suite di Test (CTest)",
+      "prerequisites": ["01-panoramica-repository"]
+    }
+  ],
+  "modules": [
+    {
+      "id": "qgis_core",
+      "path": "src/core",
+      "layer": "core",
+      "kind": "library",
+      "cpp_header_files": 2162,
+      "ui_files": 0,
+      "summary": "Cuore headless di QGIS: modello dati, 9 tipi di layer, geometrie, CRS, progetti, espressioni, simbologia, rendering, provider built-in e ~45 registry.",
+      "depends_on": []
+    },
+    {
+      "id": "qgis_analysis",
+      "path": "src/analysis",
+      "layer": "domain",
+      "kind": "library",
+      "cpp_header_files": 862,
+      "ui_files": 0,
+      "summary": "Algoritmi nativi C++ di Processing, interpolazione, rete, georeferenziazione e calcolatore raster.",
+      "depends_on": ["qgis_core"]
+    },
+    {
+      "id": "providers",
+      "path": "src/providers",
+      "layer": "domain",
+      "kind": "plugins",
+      "cpp_header_files": 442,
+      "ui_files": 3,
+      "summary": "Provider dinamici caricati da QgsProviderRegistry (PostGIS, SpatiaLite, WMS/WFS/WCS, MSSQL, Oracle, PDAL, MDAL, GRASS, ecc.).",
+      "depends_on": ["qgis_core"]
+    },
+    {
+      "id": "auth",
+      "path": "src/auth",
+      "layer": "domain",
+      "kind": "plugins",
+      "cpp_header_files": 44,
+      "ui_files": 10,
+      "summary": "Metodi di autenticazione pluggabili (Basic, OAuth2, PKI, AWS S3, Esri Token, API Header, ecc.).",
+      "depends_on": ["qgis_core"]
+    },
+    {
+      "id": "qgis_gui",
+      "path": "src/gui",
+      "layer": "ui",
+      "kind": "library",
+      "cpp_header_files": 1643,
+      "ui_files": 563,
+      "summary": "Libreria grafica riusabile: QgsMapCanvas, widget editor attributi, map tools, dialoghi, QgsGui registries (usa file .ui in src/ui).",
+      "depends_on": ["qgis_core"]
+    },
+    {
+      "id": "qgis_3d",
+      "path": "src/3d",
+      "layer": "ui",
+      "kind": "library",
+      "cpp_header_files": 311,
+      "ui_files": 0,
+      "summary": "Motore di visualizzazione 3D basato su Qt3D (terreni, chunk, shader, luci, materiali, simboli 3D).",
+      "depends_on": ["qgis_core"]
+    },
+    {
+      "id": "qgis_quick",
+      "path": "src/quickgui",
+      "layer": "ui",
+      "kind": "library",
+      "cpp_header_files": 16,
+      "ui_files": 0,
+      "summary": "Componenti QtQuick/QML per integrare mappe QGIS in applicazioni QML/mobile.",
+      "depends_on": ["qgis_core"]
+    },
+    {
+      "id": "qgis_python",
+      "path": "src/python",
+      "layer": "bridge",
+      "kind": "library",
+      "cpp_header_files": 4,
+      "ui_files": 0,
+      "summary": "Ponte C++ che inizializza e pilota l'interprete Python embedded dentro QGIS Desktop/Server.",
+      "depends_on": ["qgis_core"]
+    },
+    {
+      "id": "pyqgis_bindings",
+      "path": "python/PyQt6",
+      "layer": "bridge",
+      "kind": "bindings",
+      "py_files": 1486,
+      "sip_files": 1565,
+      "summary": "Definizioni SIP e wrapper PyQt6 che espongono le API C++ come moduli Python qgis.core, qgis.gui, qgis.analysis, qgis.3d, qgis.server.",
+      "depends_on": ["qgis_core", "qgis_gui", "qgis_analysis", "qgis_3d", "qgis_server"]
+    },
+    {
+      "id": "qgis_app",
+      "path": "src/app",
+      "layer": "application",
+      "kind": "executable",
+      "cpp_header_files": 677,
+      "ui_files": 0,
+      "summary": "Applicazione Desktop QGIS (main.cpp, QgisApp, menu, toolbar, dock, plugin manager).",
+      "depends_on": ["qgis_core", "qgis_gui", "qgis_analysis", "qgis_3d", "qgis_python"]
+    },
+    {
+      "id": "qgis_server",
+      "path": "src/server",
+      "layer": "application",
+      "kind": "library_and_executable",
+      "cpp_header_files": 179,
+      "ui_files": 0,
+      "summary": "Map server headless FastCGI con servizi OGC (WMS, WMTS, WFS, WFS3/OGC API, WCS, landing page).",
+      "depends_on": ["qgis_core", "qgis_analysis", "qgis_python"]
+    },
+    {
+      "id": "qgis_process",
+      "path": "src/process",
+      "layer": "application",
+      "kind": "executable",
+      "cpp_header_files": 3,
+      "ui_files": 0,
+      "summary": "Strumento CLI headless per eseguire algoritmi e modelli Processing da riga di comando.",
+      "depends_on": ["qgis_core", "qgis_analysis", "qgis_python"]
+    }
+  ],
+  "classes": [
+    {
+      "name": "QgsApplication",
+      "module": "qgis_core",
+      "header": "src/core/qgsapplication.h",
+      "role": "Sottoclasse di QApplication; gestisce percorsi portabili, profili, ciclo init()/initQgis()/exitQgis() e possiede ~45 Registry core tramite ApplicationMembers.",
+      "chapters": ["01-panoramica-repository", "02-avvio-e-fondamenti-core"],
+      "related": ["QgsApplication::ApplicationMembers", "QgsProviderRegistry", "QgsProject", "QgsGui"]
+    },
+    {
+      "name": "QgsGui",
+      "module": "qgis_gui",
+      "header": "src/gui/qgsgui.h",
+      "role": "Singleton speculare a QgsApplication per il lato UI: raccoglie i ~25 registry grafici (editor widget, provider GUI, map layer actions, scorciatoie, QgsNative).",
+      "chapters": ["02-avvio-e-fondamenti-core"],
+      "related": ["QgsApplication", "QgisApp"]
+    },
+    {
+      "name": "QgisApp",
+      "module": "qgis_app",
+      "header": "src/app/qgisapp.h",
+      "role": "Finestra principale (QMainWindow) di QGIS Desktop; chiama initQgis(), costruisce QgsMapCanvas, QgsLayerTreeView, bridge, Python e plugin, e chiama exitQgis() nel distruttore.",
+      "chapters": ["01-panoramica-repository", "02-avvio-e-fondamenti-core"],
+      "related": ["QgsApplication", "QgsMapCanvas", "QgsLayerTreeMapCanvasBridge", "QgsPluginRegistry"]
+    },
+    {
+      "name": "QgsProject",
+      "module": "qgis_core",
+      "header": "src/core/project/qgsproject.h",
+      "role": "Incapsula stato persistente e runtime di un progetto QGIS (.qgs/.qgz): layer store, layer tree, layout, relazioni, CRS, impostazioni, storage ausiliario. Usabile come singleton o standalone.",
+      "chapters": ["01-panoramica-repository", "02-avvio-e-fondamenti-core"],
+      "related": ["QgsMapLayerStore", "QgsLayerTree", "QgsLayerTreeRegistryBridge", "QgsMapLayer"]
+    },
+    {
+      "name": "QgsMapLayer",
+      "module": "qgis_core",
+      "header": "src/core/qgsmaplayer.h",
+      "role": "Classe base polimorfica per tutti i 9 tipi di layer in QGIS 4.5 (Vector, Raster, Mesh, VectorTile, PointCloud, TiledScene, Annotation, Group, Plugin).",
+      "chapters": ["01-panoramica-repository"],
+      "related": ["QgsProject", "QgsMapLayerStore", "QgsDataProvider"]
+    },
+    {
+      "name": "QgsMapLayerStore",
+      "module": "qgis_core",
+      "header": "src/core/qgsmaplayerstore.h",
+      "role": "Contenitore piatto che detiene la proprietà (ownership) dei QgsMapLayer* di un progetto, emettendo segnali ad aggiunta/rimozione.",
+      "chapters": ["02-avvio-e-fondamenti-core"],
+      "related": ["QgsProject", "QgsLayerTreeRegistryBridge"]
+    },
+    {
+      "name": "QgsLayerTreeRegistryBridge",
+      "module": "qgis_core",
+      "header": "src/core/layertree/qgslayertreeregistrybridge.h",
+      "role": "Ponte core che sincronizza QgsMapLayerStore con l'albero gerarchico QgsLayerTree dentro QgsProject.",
+      "chapters": ["02-avvio-e-fondamenti-core"],
+      "related": ["QgsMapLayerStore", "QgsLayerTree", "QgsProject"]
+    },
+    {
+      "name": "QgsLayerTreeMapCanvasBridge",
+      "module": "qgis_gui",
+      "header": "src/gui/layertree/qgslayertreemapcanvasbridge.h",
+      "role": "Ponte GUI che sincronizza visibilità, ordine e CRS dall'albero QgsLayerTree verso un QgsMapCanvas.",
+      "chapters": ["02-avvio-e-fondamenti-core"],
+      "related": ["QgsLayerTree", "QgsMapCanvas", "QgisApp"]
+    },
+    {
+      "name": "QgsMapCanvas",
+      "module": "qgis_gui",
+      "header": "src/gui/qgsmapcanvas.h",
+      "role": "Widget 2D principale di visualizzazione mappa basato su QGraphicsView; gestisce extent, CRS di destinazione, map tools e job di rendering.",
+      "chapters": ["01-panoramica-repository", "02-avvio-e-fondamenti-core"],
+      "related": ["QgsLayerTreeMapCanvasBridge", "QgisApp"]
+    },
+    {
+      "name": "QgsProviderRegistry",
+      "module": "qgis_core",
+      "header": "src/core/providers/qgsproviderregistry.h",
+      "role": "Registro singleton che scopre, carica e istanzia i Data Provider (sia built-in che plugin dinamici).",
+      "chapters": ["01-panoramica-repository", "02-avvio-e-fondamenti-core"],
+      "related": ["QgsApplication", "QgsDataProvider"]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Registry Pattern",
+      "definition": "Pattern usato pervasivamente in QGIS (ApplicationMembers in core, QgsGui in gui) per centralizzare factory e componenti estensibili con ordine controllato di creazione e distruzione."
+    },
+    {
+      "term": "SIP / PyQt6",
+      "definition": "Strumento di generazione bindings C++→Python usato da PyQt6 e QGIS (file .sip in python/PyQt6/) per esporre le classi C++ come API PyQGIS."
+    },
+    {
+      "term": "Headless",
+      "definition": "Modalità di esecuzione priva di interfaccia grafica (usata da QGIS Server, qgis_process e script PyQGIS batch), resa possibile dalla separazione tra qgis_core/qgis_analysis e qgis_gui/qgis_app."
+    },
+    {
+      "term": "DeferredDelete",
+      "definition": "Evento Qt (QEvent::DeferredDelete) schedulato da deleteLater(). In exitQgis() viene svuotato esplicitamente tra la chiusura del progetto e quella del ProviderRegistry per rilasciare pool di connessione come OGR."
+    }
+  ],
+  "flashcards": [
+    {
+      "id": "fc-01-01",
+      "chapter_id": "01-panoramica-repository",
+      "question": "Perché src/gui e src/app sono separati in QGIS?",
+      "answer": "src/gui (qgis_gui) è una libreria riusabile di widget cartografici esposta anche a PyQGIS (qgis.gui) e Qt Designer. src/app è l'eseguibile Desktop (QgisApp, main.cpp) che assembla i componenti ma non è una libreria pubblica."
+    },
+    {
+      "id": "fc-01-02",
+      "chapter_id": "01-panoramica-repository",
+      "question": "Che differenza c'è tra un provider in src/core/providers/ e uno in src/providers/?",
+      "answer": "I primi (ogr, gdal, memory, ept, copc, ecc.) sono compilati built-in dentro qgis_core; i secondi (postgres, spatialite, wms, wfs, ecc.) sono plugin dinamici caricati a runtime da QgsProviderRegistry."
+    },
+    {
+      "id": "fc-01-03",
+      "chapter_id": "01-panoramica-repository",
+      "question": "Quanti e quali tipi di layer (Qgis::LayerType) esistono in QGIS 4.5?",
+      "answer": "9 tipi: Vector, Raster, Mesh, VectorTile, PointCloud, TiledScene, Annotation, Group e Plugin."
+    },
+    {
+      "id": "fc-02-01",
+      "chapter_id": "02-avvio-e-fondamenti-core",
+      "question": "Perché QgsApplication viene istanziato in main.cpp prima di scegliere il profilo utente?",
+      "answer": "Perché se la politica profili è AskUser, QGIS deve aprire QgsUserProfileSelectionDialog, e Qt richiede che QApplication esista prima di creare qualunque dialogo GUI."
+    },
+    {
+      "id": "fc-02-02",
+      "chapter_id": "02-avvio-e-fondamenti-core",
+      "question": "Qual è la differenza tra QgsApplication::init() e QgsApplication::initQgis()?",
+      "answer": "init() crea ApplicationMembers (~45 registry core), registra i MetaType Qt e risolve i percorsi. initQgis() carica i data provider (QgsProviderRegistry), inizializza Browser, QgsProject::instance(), QgsAuthManager e QgsNetworkAccessManager."
+    },
+    {
+      "id": "fc-02-03",
+      "chapter_id": "02-avvio-e-fondamenti-core",
+      "question": "Come sono collegati i dati caricati in QgsProject alla vista mappa QgsMapCanvas?",
+      "answer": "Tramite due Bridge disaccoppiati: QgsLayerTreeRegistryBridge (core) sincronizza QgsMapLayerStore con QgsLayerTree, e QgsLayerTreeMapCanvasBridge (gui) sincronizza QgsLayerTree con QgsMapCanvas."
+    },
+    {
+      "id": "fc-02-04",
+      "chapter_id": "02-avvio-e-fondamenti-core",
+      "question": "Cosa succede se un plugin Python dentro QGIS Desktop chiama QgsApplication.initQgis() o exitQgis()?",
+      "answer": "Solleva un RuntimeError: QgisApp::loadPythonSupport() sovrascrive (monkey-patch) questi due metodi in Python perché dentro Desktop il ciclo di vita è già gestito da QgisApp."
+    }
+  ]
+}

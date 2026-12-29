@@ -1,6 +1,6 @@
 # QGIS Learn — Studio e Documentazione del Progetto QGIS
 
-Spazio personale di studio per comprendere in profondità l'architettura, i moduli C++/Python e i meccanismi interni di **QGIS**, costruendo documentazione progressiva (e in seguito un'applicazione di esplorazione/apprendimento).
+Spazio personale di studio per comprendere in profondità l'architettura, i moduli C++/Python e i meccanismi interni di **QGIS**, costruendo documentazione progressiva e un dataset strutturato pronto per essere visualizzato/interrogato anche con un'app didattica (es. realizzata in **Google AI Studio**).
 
 > **Nota sulla policy QGIS (QEP-408 / `AGENTS.md`)**
 > Il repository QGIS (`../QGIS`) viene consultato **esclusivamente in sola lettura** a scopo didattico. Nessun file viene modificato in `../QGIS` e nessun codice o testo prodotto qui è destinato a contributi, PR, issue o review verso il progetto QGIS.
@@ -19,18 +19,21 @@ Spazio personale di studio per comprendere in profondità l'architettura, i modu
 
 | # | Documento | Stato | Argomento |
 |---|-----------|-------|-----------|
-| 01 | [Panoramica del repository e architettura generale](docs/01_panoramica_repository.md) | Completato | Struttura cartelle, stack tecnico, dipendenze, dimensioni dei moduli, mappa a strati di librerie ed eseguibili |
-| 02 | *(Prossimo passo da scegliere)* | Pianificato | Approfondimento su un sottosistema a scelta (es. `src/core`, ciclo di vita e avvio, rendering 2D, provider dati, bindings PyQGIS/SIP, Processing, Build CMake) |
+| 01 | [Panoramica del repository e architettura generale](docs/01_panoramica_repository.md) | ✅ Completato | Struttura cartelle, stack tecnico, dipendenze, dimensioni dei moduli, mappa a strati di librerie ed eseguibili |
+| 02 | [Ciclo di avvio, Singleton/Registry e fondamenti di `qgis_core`](docs/02_avvio_e_fondamenti_core.md) | ✅ Completato | Bootstrap da `main.cpp` all'event loop, `QgsApplication::init/initQgis/exitQgis`, `ApplicationMembers`, `QgsGui`, `QgsProject` e catena dei Bridge |
+| 03 | *Data Providers, `QgsMapLayer`, Feature e Geometrie* | 🔜 Prossimo | `QgsDataProvider`, `QgsProviderRegistry`, `QgsVectorLayer`, `QgsFeatureIterator`, `QgsGeometry` e GEOS |
+| 04 | *Pipeline di Rendering 2D, Symbology, PAL e `QgsMapCanvas`* | Pianificato | `QgsMapSettings`, `QgsMapRendererJob`, rendering multi-thread, renderer e label engine |
+| 05 | *Bindings Python (SIP/PyQt6), `src/python` e Plugin* | Pianificato | Come C++ espone le API a PyQGIS e come Desktop carica i plugin Python/C++ |
+| 06 | *`qgis_analysis`, Processing Framework e `qgis_process`* | Pianificato | Algoritmi C++ nativi, provider Processing Python ed esecuzione headless CLI |
+| 07 | *QGIS 3D (Qt3D) e QGIS Server (FastCGI/OGC)* | Pianificato | Architettura scene 3D (`src/3d`) e servizi OGC (`src/server`) |
+| 08 | *Build System (CMake/vcpkg) e Suite di Test (`CTest`)* | Pianificato | Come si compila, configura e testa QGIS |
 
 ---
 
-## Percorso di studio suggerito (passo passo)
+## Struttura per l'app didattica (Google AI Studio)
 
-1. **Passo 1 — Mappa del repository e architettura ad alto livello** (`docs/01_panoramica_repository.md`) ✅
-2. **Passo 2 — Ciclo di vita e fondamenti di `qgis_core`**: `QgsApplication`, il pattern dei Registry, `QgsProject`, `QgsMapLayer` e gestione dei CRS.
-3. **Passo 3 — Data Providers e accesso ai dati**: differenza tra provider built-in (`src/core/providers`) e provider plugin (`src/providers`), `QgsDataProvider`, `QgsFeatureIterator`, geometrie (`QgsGeometry`).
-4. **Passo 4 — Motore di rendering 2D e UI (`qgis_gui` / `qgis_app`)**: `QgsMapCanvas`, `QgsMapSettings`, `QgsMapRendererJob`, simbologia, etichettatura (`PAL`) e `QgisApp`.
-5. **Passo 5 — Bindings Python (SIP / PyQt6) e ecosistema plugin**: come C++ espone le API a PyQGIS (`python/PyQt6/*.sip`) e come `src/python` avvia l'interprete Python dentro QGIS.
-6. **Passo 6 — Analisi, Processing e CLI (`qgis_analysis`, `qgis_process`)**: algoritmi nativi C++, provider Python e esecuzione headless.
-7. **Passo 7 — QGIS 3D e QGIS Server**: architettura Qt3D (`src/3d`) e servizi OGC FastCGI (`src/server`).
-8. **Passo 8 — Build system (CMake / vcpkg) e suite di test (`tests/`)**: come QGIS si compila, si configura e si testa.
+Per facilitare la creazione di un programma di visualizzazione, navigazione e studio della documentazione:
+
+- **Frontmatter YAML uniforme** in testa a ogni `docs/NN_*.md` (`id`, `order`, `title`, `subtitle`, `level`, `estimated_minutes`, `prerequisites`, `tags`, `qgis_paths`, `key_classes`).
+- **Sezioni standard** in ogni capitolo: *Obiettivi di apprendimento*, diagrammi **Mermaid**, riferimenti reali a file/righe di QGIS, *Concetti da ricordare* e *Domande di verifica* (`<details>`).
+- **Indice machine-readable:** [`docs/manifest.json`](docs/manifest.json) raccoglie in JSON capitoli, grafo dei moduli/dipendenze, schede delle classi principali, glossario e flashcard — direttamente importabile in un'app web/React generata con Google AI Studio.
