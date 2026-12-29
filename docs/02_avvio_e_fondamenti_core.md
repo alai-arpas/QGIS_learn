@@ -39,6 +39,9 @@ key_classes:
   - "QgsLayerTreeMapCanvasBridge"
   - "QgsProviderRegistry"
   - "QgsPluginRegistry"
+diagram_ids:
+  - "c4-l3-bootstrap-sequence"
+  - "c4-l3-core-bridges"
 ---
 
 # 02 — Ciclo di Avvio, Singleton/Registry e Fondamenti di `qgis_core`
@@ -58,6 +61,8 @@ Al termine di questo capitolo saprai:
 ## 1. Sequenza completa di avvio e chiusura di QGIS Desktop
 
 Il punto di ingresso di QGIS Desktop è `src/app/main.cpp`. L'avvio non è monolitico: è diviso in stadi rigidi perché **Qt**, **profili utente**, **impostazioni (`QgsSettings`)**, **plugin/provider** e **rete/autenticazione** dipendono gli uni dagli altri in un ordine preciso.
+
+> **Versione interattiva (App React + TypeScript):** disponibile come sequenza step-by-step in [`docs/diagrams/c4_l3_bootstrap_sequence.json`](diagrams/c4_l3_bootstrap_sequence.json).
 
 ```mermaid
 sequenceDiagram
@@ -179,24 +184,33 @@ Dal costruttore `QgsProject::QgsProject()` (`src/core/project/qgsproject.cpp:367
 - **Manager di progetto:** `mLayoutManager` (layout di stampa), `mRelationManager` (relazioni tra tabelle), `mAnnotationManager` + `mMainAnnotationLayer`, `mElevationProfileManager`, `m3DViewsManager`, `mBookmarkManager`, `mSensorManager`, `mSelectiveMaskingSourceSetManager`.
 - **Impostazioni e storage:** `mViewSettings`, `mStyleSettings`, `mTimeSettings`, `mElevationProperties`, `mDisplaySettings`, `mGpsSettings`, `mLabelingEngineSettings`, `mSnappingConfig`, `mArchive` (per `.qgz`), `mAuxiliaryStorage` (database SQLite ausiliario allegato al progetto).
 
-### Il pattern dei Due Bridge (Dati ↔ Albero ↔ Mappa)
+### Il pattern dei Due Bridge — C4 Livello 3 (Componenti)
 
-Una delle scelte architetturali più eleganti di QGIS è che **`QgsMapCanvas` non legge direttamente `QgsMapLayerStore`**, e **`QgsLayerTree` non conosce `QgsMapCanvas`**. Il collegamento avviene tramite due oggetti *Bridge* guidati dai segnali/slot di Qt:
+Una delle scelte architetturali più eleganti di QGIS è che **`QgsMapCanvas` non legge direttamente `QgsMapLayerStore`**, e **`QgsLayerTree` non conosce `QgsMapCanvas`**. Il collegamento avviene tramite due oggetti *Bridge* guidati dai segnali/slot di Qt.
+
+> **Versione interattiva (App React + TypeScript):** grafo C4 L3 completo (Registry + Bridge) disponibile in [`docs/diagrams/c4_l3_core_bridges.json`](diagrams/c4_l3_core_bridges.json).
 
 ```mermaid
-flowchart LR
-    STORE["QgsMapLayerStore\n(possiede i QgsMapLayer*)\nin QgsProject"]
-    B1["QgsLayerTreeRegistryBridge\n(qgis_core)"]
-    TREE["QgsLayerTree (mRootGroup)\n(gerarchia, visibilità, ordine)\nin QgsProject"]
-    VIEW["QgsLayerTreeView + Model\n(pannello Layer in UI)\nin QgisApp"]
-    B2["QgsLayerTreeMapCanvasBridge\n(qgis_gui)"]
-    CANVAS["QgsMapCanvas\n(vista mappa 2D)\nin QgisApp"]
+C4Component
+    title Componenti Core, QgsProject e Catena dei Due Bridge (C4 Livello 3)
 
-    STORE <-->|"aggiunta / rimozione layer"| B1
-    B1 <-->|"crea / rimuove nodi"| TREE
-    TREE <-->|"Qt Model/View"| VIEW
-    TREE -->|"visibilità, ordine, CRS"| B2
-    B2 -->|"setLayers(), setDestinationCrs()"| CANVAS
+    Container_Boundary(proj_b, "qgis_core — QgsProject (Headless)") {
+        Component(store, "QgsMapLayerStore", "Mappa ID -> Layer*", "Possiede i puntatori QgsMapLayer*")
+        Component(b1, "QgsLayerTreeRegistryBridge", "Bridge Core", "Sincronizza aggiunte e rimozioni")
+        Component(tree, "QgsLayerTree", "mRootGroup", "Gerarchia gruppi, visibilità e ordine")
+    }
+
+    Container_Boundary(gui_b, "qgis_gui — Componenti UI") {
+        Component(view, "QgsLayerTreeView + Model", "Qt Model/View", "Pannello Layer nell'interfaccia")
+        Component(b2, "QgsLayerTreeMapCanvasBridge", "Bridge GUI", "Propaga visibilità, ordine e CRS")
+        Component(canvas, "QgsMapCanvas", "QGraphicsView 2D", "Vista mappa interattiva 2D")
+    }
+
+    Rel(store, b1, "layersAdded / layersRemoved")
+    Rel(b1, tree, "Crea / rimuove nodi")
+    Rel(tree, view, "Espone albero", "Model/View")
+    Rel(tree, b2, "Notifica visibilità e ordine")
+    Rel(b2, canvas, "setLayers() / setDestinationCrs()")
 ```
 
 **Perché questa separazione è potente?**

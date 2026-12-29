@@ -8,6 +8,26 @@
     "qgis_commit": "5efa25dd9fc",
     "policy_note": "Studio esclusivamente in sola lettura sul repository QGIS (rispetto QEP-408 / AGENTS.md)."
   },
+  "app_target": {
+    "framework": "React",
+    "language": "TypeScript",
+    "spec_file": "AI_STUDIO_SPEC.md",
+    "types_file": "docs/types.ts",
+    "github_diagram_format": "Mermaid C4",
+    "app_diagram_format": "Structured JSON (C4 Graph & Sequence Flow)",
+    "recommended_renderers": [
+      "@xyflow/react (React Flow) + dagre/elkjs per diagrammi C4 interattivi",
+      "Stepper interattivo custom React per diagrammi sequence-flow",
+      "Mermaid fallback con modale zoom per eventuali diagrammi inline"
+    ],
+    "required_ux_features": [
+      "Pan & zoom con minimappa e Fit-to-View",
+      "Drill-down C4 (L1 Context -> L2 Container -> L3 Component) tramite drill_down_diagram_id",
+      "Pannello Ispettore laterale al click su nodi/archi (metriche, percorsi QGIS, classi, capitoli)",
+      "Filtri per vista/strato architetturale (available_views: all, desktop, headless, pyqgis)",
+      "Stepper interattivo passo-passo per sequence-flow con source_ref reali"
+    ]
+  },
   "chapters": [
     {
       "id": "01-panoramica-repository",
@@ -36,6 +56,10 @@
         "QgsMapLayer",
         "QgsDataProvider",
         "QgsMapCanvas"
+      ],
+      "diagram_ids": [
+        "c4-l1-context",
+        "c4-l2-containers"
       ]
     },
     {
@@ -71,7 +95,53 @@
         "QgsLayerTreeMapCanvasBridge",
         "QgsProviderRegistry",
         "QgsPluginRegistry"
+      ],
+      "diagram_ids": [
+        "c4-l3-bootstrap-sequence",
+        "c4-l3-core-bridges"
       ]
+    }
+  ],
+  "diagrams": [
+    {
+      "id": "c4-l1-context",
+      "title": "QGIS — C4 Livello 1: System Context",
+      "c4_level": "L1-Context",
+      "kind": "c4-graph",
+      "file": "docs/diagrams/c4_l1_context.json",
+      "chapter_ids": ["01-panoramica-repository"],
+      "parent_diagram_id": null,
+      "summary": "Attori, sistema QGIS 4.5 e sorgenti/servizi geospaziali esterni."
+    },
+    {
+      "id": "c4-l2-containers",
+      "title": "QGIS — C4 Livello 2: Containers (Librerie, Eseguibili e Bindings)",
+      "c4_level": "L2-Container",
+      "kind": "c4-graph",
+      "file": "docs/diagrams/c4_l2_containers.json",
+      "chapter_ids": ["01-panoramica-repository", "02-avvio-e-fondamenti-core"],
+      "parent_diagram_id": "c4-l1-context",
+      "summary": "Separazione a strati tra host applicativi, Python/SIP, UI, analisi/provider e qgis_core."
+    },
+    {
+      "id": "c4-l3-core-bridges",
+      "title": "QGIS — C4 Livello 3: Componenti Core, Registry e Catena dei Due Bridge",
+      "c4_level": "L3-Component",
+      "kind": "c4-graph",
+      "file": "docs/diagrams/c4_l3_core_bridges.json",
+      "chapter_ids": ["02-avvio-e-fondamenti-core"],
+      "parent_diagram_id": "c4-l2-containers",
+      "summary": "Dettaglio interno di ApplicationMembers, QgsGui, QgsProject, QgsMapLayerStore, QgsLayerTree e i due Bridge verso QgsMapCanvas."
+    },
+    {
+      "id": "c4-l3-bootstrap-sequence",
+      "title": "Ciclo di Vita di QGIS Desktop — Sequenza Step-by-Step",
+      "c4_level": "L3-Component",
+      "kind": "sequence-flow",
+      "file": "docs/diagrams/c4_l3_bootstrap_sequence.json",
+      "chapter_ids": ["02-avvio-e-fondamenti-core"],
+      "parent_diagram_id": "c4-l2-containers",
+      "summary": "Sequenza interattiva in 11 passi da main.cpp all'event loop Qt fino a exitQgis()."
     }
   ],
   "planned_chapters": [

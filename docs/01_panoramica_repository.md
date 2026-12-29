@@ -29,6 +29,9 @@ key_classes:
   - "QgsMapLayer"
   - "QgsDataProvider"
   - "QgsMapCanvas"
+diagram_ids:
+  - "c4-l1-context"
+  - "c4-l2-containers"
 ---
 
 # 01 — Panoramica del Repository QGIS e Architettura Generale
@@ -132,77 +135,79 @@ Dall'analisi del file `CMakeLists.txt` principale emergono le caratteristiche st
 
 ---
 
-## 4. Architettura a strati
+## 4. Architettura C4 (Contesto e Container)
 
 QGIS segue una separazione netta tra **motore headless** (`qgis_core`, `qgis_analysis`), **componenti grafici riusabili** (`qgis_gui`, `qgis_3d`, `qgis_quick`) e **applicazioni/host finali** (`qgis` desktop, `qgis_server`, `qgis_process`, script PyQGIS standalone).
 
+> **Versione interattiva (App React + TypeScript):** questi diagrammi sono disponibili anche in formato JSON tipizzato in [`docs/diagrams/c4_l1_context.json`](diagrams/c4_l1_context.json) e [`docs/diagrams/c4_l2_containers.json`](diagrams/c4_l2_containers.json) per navigazione zoom/pan, filtri e drill-down C4.
+
+### C4 Livello 1 — System Context
+
 ```mermaid
-flowchart TB
-    subgraph Apps["Applicazioni & Entry Point"]
-        APP["QGIS Desktop (src/app)"]
-        SRV["QGIS Server (src/server)"]
-        PROC["qgis_process CLI (src/process)"]
-        PYAPP["Script & Plugin PyQGIS (python/)"]
-    end
+C4Context
+    title QGIS — System Context (C4 Livello 1)
 
-    subgraph Bridges["Estensibilità & Bindings"]
-        SIP["Bindings SIP / PyQt6 (python/PyQt6)"]
-        QPY["Embedded Python Bridge (src/python)"]
-        CPLUG["Plugin C++ (src/plugins)"]
-        PYPLUG["Plugin Python (python/plugins)"]
-    end
+    Person(gis_user, "Analista / Cartografo GIS", "Usa QGIS Desktop per mappe 2D/3D, editing e analisi")
+    Person(py_dev, "Sviluppatore PyQGIS / CLI", "Crea plugin Python, script standalone e pipeline qgis_process")
+    System_Ext(web_client, "Client Web / GIS Remoti", "Consuma servizi OGC (WMS, WFS, OGC API)")
 
-    subgraph UI["Strato Grafico (opzionale per server/CLI)"]
-        GUI["qgis_gui (src/gui + src/ui)"]
-        D3["qgis_3d (src/3d)"]
-        QGUI["qgis_quick (src/quickgui)"]
-    end
+    System(qgis_sys, "Piattaforma QGIS 4.5", "Desktop, Server OGC, CLI qgis_process e librerie C++20/Qt6/PyQt6")
 
-    subgraph Domain["Strato Analisi & Dati"]
-        ANA["qgis_analysis (src/analysis)"]
-        PROV["Provider Dinamici (src/providers)"]
-        AUTH["Auth Plugins (src/auth)"]
-    end
+    SystemDb_Ext(local_files, "File Geospaziali & Progetti", "GeoPackage, GeoTIFF, Shapefile, LAS/LAZ, NetCDF, .qgs/.qgz")
+    SystemDb_Ext(spatial_dbs, "Database Spaziali", "PostGIS, SpatiaLite, MSSQL, Oracle, SAP HANA")
+    System_Ext(ogc_srv, "Servizi Web Geospaziali", "WMS, WFS, WCS, ArcGIS REST, Vector Tiles, STAC")
 
-    subgraph Core["Fondamenta"]
-        CORE["qgis_core (src/core)\nQgsApplication • QgsProject • QgsMapLayer\nGeometry • CRS • Symbology • Rendering • Expressions • Core Providers"]
-    end
+    Rel(gis_user, qgis_sys, "Interagisce via Desktop UI")
+    Rel(py_dev, qgis_sys, "Estende / automatizza", "Python / CLI")
+    Rel(web_client, qgis_sys, "Richiede mappe e feature", "FastCGI / OGC")
+    Rel(qgis_sys, local_files, "Legge e scrive", "GDAL / OGR / PDAL / MDAL")
+    Rel(qgis_sys, spatial_dbs, "Interroga ed edita", "SQL")
+    Rel(qgis_sys, ogc_srv, "Consuma layer remoti", "HTTPS")
+```
 
-    subgraph External["Librerie Esterne"]
-        LIBS["Qt6 • GDAL/OGR • PROJ • GEOS • SQLite • PDAL • MDAL • QCA"]
-    end
+### C4 Livello 2 — Containers (Librerie, Eseguibili e Bindings)
 
-    APP --> GUI
-    APP --> D3
-    APP --> ANA
-    APP --> QPY
-    APP --> CPLUG
+```mermaid
+C4Container
+    title QGIS — Containers e Dipendenze a Strati (C4 Livello 2)
 
-    SRV --> CORE
-    SRV --> ANA
-    SRV --> QPY
+    System_Boundary(qgis_b, "QGIS 4.5.0 Master") {
+        Container(app, "QGIS Desktop", "C++20 / Qt6 (src/app)", "Finestra principale QgisApp, menu, dock, plugin manager")
+        Container(srv, "QGIS Server", "C++20 / FastCGI (src/server)", "Servizi OGC headless: WMS, WMTS, WFS, WFS3, WCS")
+        Container(proc, "qgis_process", "C++20 CLI (src/process)", "Esecuzione algoritmi Processing da terminale")
 
-    PROC --> CORE
-    PROC --> ANA
-    PROC --> QPY
+        Container(qpy, "Embedded Python Bridge", "C++ / CPython (src/python)", "Avvia e pilota Python dentro Desktop/Server/CLI")
+        Container(sip, "Bindings PyQGIS", "SIP / PyQt6 (python/PyQt6)", "Espone core, gui, analysis, 3d e server a Python")
+        Container(pyplug, "Plugin Core Python", "Python (python/plugins)", "processing, db_manager, MetaSearch, provider GDAL/GRASS")
 
-    PYAPP --> SIP
-    PYPLUG --> SIP
-    QPY --> PYPLUG
-    SIP --> CORE
-    SIP --> GUI
-    SIP --> ANA
-    SIP --> D3
-    SIP --> SRV
+        Container(gui, "qgis_gui", "C++20 / Qt6 (src/gui + src/ui)", "QgsMapCanvas, map tools, widget riusabili e QgsGui")
+        Container(d3, "qgis_3d", "C++20 / Qt3D (src/3d)", "Terreni, chunk, shader, luci e simboli 3D")
+        Container(ana, "qgis_analysis", "C++20 (src/analysis)", "Algoritmi nativi Processing, interpolazione, rete, raster calc")
+        Container(prov, "Provider Dinamici", "Plugin C++ (src/providers)", "PostGIS, SpatiaLite, WMS/WFS/WCS, PDAL, MDAL, GRASS")
+        Container(auth, "Auth Plugins", "Plugin C++ (src/auth)", "OAuth2, Basic, PKI, AWS S3, Esri Token")
+        Container(core, "qgis_core", "C++20 / Qt6 Core (src/core)", "QgsApplication, QgsProject, 9 tipi QgsMapLayer, rendering, provider built-in")
+    }
 
-    GUI --> CORE
-    D3 --> CORE
-    QGUI --> CORE
-    ANA --> CORE
-    PROV --> CORE
-    AUTH --> CORE
+    System_Ext(ext, "Librerie Geospatial & Qt6", "Qt 6.4+, GDAL/OGR, PROJ 8.1+, GEOS, SQLite3, spatialindex")
 
-    CORE --> LIBS
+    Rel(app, gui, "Usa widget e canvas")
+    Rel(app, d3, "Integra viste 3D")
+    Rel(app, ana, "Usa analisi")
+    Rel(app, qpy, "Avvia Python")
+    Rel(srv, core, "Rendering headless")
+    Rel(srv, ana, "Analisi server")
+    Rel(proc, core, "Core headless")
+    Rel(proc, ana, "Algoritmi CLI")
+    Rel(qpy, pyplug, "Carica plugin")
+    Rel(pyplug, sip, "Chiama API PyQGIS")
+    Rel(sip, core, "Wrappa C++", "SIP")
+    Rel(sip, gui, "Wrappa UI", "SIP")
+    Rel(gui, core, "Visualizza dati")
+    Rel(d3, core, "Legge geometrie")
+    Rel(ana, core, "Elabora dati")
+    Rel(core, prov, "Carica a runtime", "QgsProviderRegistry")
+    Rel(core, auth, "Carica metodi", "QgsAuthManager")
+    Rel(core, ext, "Delega I/O, CRS, geometria")
 ```
 
 ---

@@ -1,0 +1,133 @@
+{
+  "schema_version": "1.0.0",
+  "id": "c4-l3-bootstrap-sequence",
+  "title": "Ciclo di Vita di QGIS Desktop — Sequenza Step-by-Step",
+  "subtitle": "Flusso cronologico reale da main.cpp all'event loop Qt fino allo spegnimento pulito in exitQgis()",
+  "c4_level": "L3-Component",
+  "kind": "sequence-flow",
+  "parent_diagram_id": "c4-l2-containers",
+  "chapter_ids": ["02-avvio-e-fondamenti-core"],
+  "participants": [
+    { "id": "main", "label": "main()", "module": "qgis_app", "layer": "application", "description": "Entry point in src/app/main.cpp" },
+    { "id": "qgsapp", "label": "QgsApplication", "module": "qgis_core", "layer": "core", "description": "Sottoclasse di QApplication e gestore ciclo core" },
+    { "id": "profile", "label": "QgsUserProfileManager", "module": "qgis_core", "layer": "core", "description": "Gestione profili utente e QgsSettings" },
+    { "id": "qgisapp", "label": "QgisApp", "module": "qgis_app", "layer": "application", "description": "Finestra principale Desktop (QMainWindow)" },
+    { "id": "providers", "label": "QgsProviderRegistry", "module": "qgis_core", "layer": "domain", "description": "Caricamento data provider built-in e dinamici" },
+    { "id": "project", "label": "QgsProject::instance()", "module": "qgis_core", "layer": "core", "description": "Progetto attivo singleton" },
+    { "id": "python", "label": "Python / QgsPluginRegistry", "module": "qgis_python", "layer": "bridge", "description": "Interprete Python embedded e caricatore plugin" }
+  ],
+  "steps": [
+    {
+      "order": 1,
+      "phase": "bootstrap",
+      "from": "main",
+      "to": "qgsapp",
+      "action": "QgsApplication myApp(argc, argv, gui, \"\", \"desktop\")",
+      "detail": "Istanzia QgsApplication prima della scelta del profilo, così Qt può aprire eventuali dialoghi (es. selezione profilo).",
+      "source_ref": "src/app/main.cpp:1160",
+      "key_classes": ["QgsApplication"]
+    },
+    {
+      "order": 2,
+      "phase": "profile",
+      "from": "main",
+      "to": "profile",
+      "action": "Risoluzione profilo (LastProfile / AskUser / DefaultProfile)",
+      "detail": "Seleziona o crea la cartella profilo utente e inizializza il percorso di QgsSettings (con visibilità dei profili QGIS 3).",
+      "source_ref": "src/app/main.cpp:1181-1255",
+      "key_classes": ["QgsUserProfileManager", "QgsUserProfile"]
+    },
+    {
+      "order": 3,
+      "phase": "core-init",
+      "from": "main",
+      "to": "qgsapp",
+      "action": "QgsApplication::init(profileFolder)",
+      "detail": "Crea ApplicationMembers (~45 registry core profilati con QgsRuntimeProfiler), registra MetaType Qt e risolve i percorsi (build dir vs install prefix).",
+      "source_ref": "src/app/main.cpp:1349 -> src/core/qgsapplication.cpp:379",
+      "key_classes": ["QgsApplication", "QgsApplication::ApplicationMembers"]
+    },
+    {
+      "order": 4,
+      "phase": "gui-init",
+      "from": "main",
+      "to": "qgisapp",
+      "action": "new QgisApp(splash, options, rootProfileFolder, profileName, ...)",
+      "detail": "Costruisce la QMainWindow principale dopo aver impostato Qt libraryPaths, splash screen e font.",
+      "source_ref": "src/app/main.cpp:1695 -> src/app/qgisapp.cpp:1040",
+      "key_classes": ["QgisApp"]
+    },
+    {
+      "order": 5,
+      "phase": "core-init",
+      "from": "qgisapp",
+      "to": "qgsapp",
+      "action": "QgsApplication::initQgis()",
+      "detail": "Avvia i sottosistemi runtime core in ordine rigoroso: ProviderRegistry, DataItemProviderRegistry, Project, AuthManager e NetworkAccessManager.",
+      "source_ref": "src/app/qgisapp.cpp:1069 -> src/core/qgsapplication.cpp:1630",
+      "key_classes": ["QgsApplication", "QgsAuthManager", "QgsNetworkAccessManager"]
+    },
+    {
+      "order": 6,
+      "phase": "core-init",
+      "from": "qgsapp",
+      "to": "providers",
+      "action": "QgsProviderRegistry::instance(pluginPath())",
+      "detail": "Registra i provider built-in e scopre/carica le librerie dinamiche dei provider in src/providers/.",
+      "source_ref": "src/core/qgsapplication.cpp:1638",
+      "key_classes": ["QgsProviderRegistry"]
+    },
+    {
+      "order": 7,
+      "phase": "core-init",
+      "from": "qgsapp",
+      "to": "project",
+      "action": "QgsProject::instance()",
+      "detail": "Inizializza il progetto singleton con QgsMapLayerStore, QgsLayerTree e QgsLayerTreeRegistryBridge.",
+      "source_ref": "src/core/qgsapplication.cpp:1644",
+      "key_classes": ["QgsProject", "QgsMapLayerStore", "QgsLayerTreeRegistryBridge"]
+    },
+    {
+      "order": 8,
+      "phase": "gui-init",
+      "from": "qgisapp",
+      "to": "qgisapp",
+      "action": "Creazione QgsMapCanvas, QgsLayerTreeView, Bridge e QgsGui",
+      "detail": "Monta la UI, blocca temporaneamente i redraw con QgsCanvasRefreshBlocker, collega mLayerTreeCanvasBridge e registra le factory in QgsGui.",
+      "source_ref": "src/app/qgisapp.cpp:1134-1615",
+      "key_classes": ["QgsMapCanvas", "QgsLayerTreeMapCanvasBridge", "QgsGui"]
+    },
+    {
+      "order": 9,
+      "phase": "gui-init",
+      "from": "qgisapp",
+      "to": "python",
+      "action": "loadPythonSupport() + restoreSessionPlugins()",
+      "detail": "Avvia Python embedded, blocca con RuntimeError le chiamate a initQgis()/exitQgis() da Python e ricarica i plugin abilitati (salvo --noplugins).",
+      "source_ref": "src/app/qgisapp.cpp:1674-1710, 12637-12650",
+      "key_classes": ["QgsPluginRegistry", "QgsPythonUtilsImpl"],
+      "callout": "Attenzione: dentro Desktop, initQgis() ed exitQgis() sono disabilitati via monkey-patch in Python!"
+    },
+    {
+      "order": 10,
+      "phase": "runtime",
+      "from": "main",
+      "to": "qgsapp",
+      "action": "qgis->show() + completeInitialization() + QgsApplication::exec()",
+      "detail": "Carica eventuali file/progetti da CLI, chiude lo splash screen e avvia il loop degli eventi Qt.",
+      "source_ref": "src/app/main.cpp:1928-1970",
+      "key_classes": ["QgisApp", "QgsApplication"]
+    },
+    {
+      "order": 11,
+      "phase": "shutdown",
+      "from": "main",
+      "to": "qgisapp",
+      "action": "delete qgis -> QgsApplication::exitQgis()",
+      "detail": "Attende QThreadPool, distrugge AuthManager, pulisce QgsExpression, elimina QgsProject, svuota QEvent::DeferredDelete (per OGRConnPool), elimina ProviderRegistry e fa cleanup GDAL/OGR se 0 dataset aperti.",
+      "source_ref": "src/app/main.cpp:1971 -> src/app/qgisapp.cpp:2300 -> src/core/qgsapplication.cpp:1681",
+      "key_classes": ["QgsApplication", "QgsProject", "QgsProviderRegistry"],
+      "callout": "La doppia pulizia di DeferredDelete evita crash nei pool di connessione OGR prima dello scaricamento dei provider."
+    }
+  ]
+}
