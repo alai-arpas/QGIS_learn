@@ -10,8 +10,10 @@ import {
   ChevronRight,
   Circle,
   Code2,
+  Download,
   FolderGit2,
   Layers,
+  NotebookPen,
 } from 'lucide-react';
 import {
   allDiagramsById,
@@ -28,11 +30,14 @@ import { MermaidBlock } from './diagrams/MermaidModal';
 interface ChapterReaderViewProps {
   activeChapterId: string;
   completedChapterIds: string[];
+  chapterNote: string;
   onSelectChapter: (chapterId: string) => void;
   onToggleChapterComplete: (chapterId: string) => void;
+  onUpdateChapterNote: (note: string) => void;
   onOpenDiagram: (diagramId: string) => void;
   onOpenClass: (className: string) => void;
   onOpenResources: () => void;
+  onOpenExport: () => void;
 }
 
 function extractTextFromChildren(children: ReactNode): string {
@@ -52,11 +57,14 @@ function extractTextFromChildren(children: ReactNode): string {
 export function ChapterReaderView({
   activeChapterId,
   completedChapterIds,
+  chapterNote,
   onSelectChapter,
   onToggleChapterComplete,
+  onUpdateChapterNote,
   onOpenDiagram,
   onOpenClass,
   onOpenResources,
+  onOpenExport,
 }: ChapterReaderViewProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const viewMode: 'document' | 'diagram' =
@@ -372,6 +380,39 @@ export function ChapterReaderView({
                 </div>
               </div>
             )}
+            {/* Personal Study Notes for this Chapter */}
+            <div className="border-t border-slate-100 pt-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="chapter-note-input"
+                  className="flex items-center gap-1.5 font-display text-xs font-semibold text-slate-900"
+                >
+                  <NotebookPen className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                  <span>Note del capitolo</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={onOpenExport}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 hover:underline whitespace-nowrap"
+                >
+                  <Download className="h-3 w-3" aria-hidden="true" />
+                  <span>Esporta</span>
+                </button>
+              </div>
+              <textarea
+                id="chapter-note-input"
+                rows={4}
+                value={chapterNote}
+                onChange={(e) => onUpdateChapterNote(e.target.value)}
+                placeholder="Annota punti chiave, domande o percorsi C++ da ricordare..."
+                className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-xs leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+              />
+              {chapterNote.trim().length > 0 && (
+                <div className="text-[10px] text-emerald-700 font-medium">
+                  Salvata automaticamente · inclusa in JSON/PDF
+                </div>
+              )}
+            </div>
           </aside>
 
           {/* Markdown Article Body + Prev/Next Footer */}

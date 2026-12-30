@@ -15,7 +15,8 @@ export const BOUNDARY_PAD_X = 24;
 export const BOUNDARY_HEADER_H = 44;
 export const BOUNDARY_PAD_BOTTOM = 22;
 export const BOUNDARY_GAP_X = 40;
-export const BOUNDARY_GAP_Y = 76;
+export const BOUNDARY_GAP_Y = 112;
+export const EDGE_LABEL_MAX_WIDTH = 184;
 
 export interface FilteredC4Data {
   boundaries: DiagramBoundary[];
@@ -43,10 +44,18 @@ export interface PositionedNode {
   absoluteRect: LayoutRect;
 }
 
+export interface PositionedEdgeLabel {
+  edgeId: string;
+  x: number;
+  y: number;
+  rect: LayoutRect;
+}
+
 export interface ComputedC4Layout {
   boundaries: PositionedBoundary[];
   nodes: PositionedNode[];
   edges: DiagramEdge[];
+  edgeLabels: Record<string, PositionedEdgeLabel>;
   canvasBounds: { width: number; height: number };
 }
 
@@ -298,12 +307,131 @@ export function computeC4GraphLayout(
     cursorY += NODE_HEIGHT + BOUNDARY_GAP_Y;
   }
 
+  const edgeLabels = computeEdgeLabelLayout(positionedNodes, edges);
+
   return {
     boundaries: positionedBoundaries,
     nodes: positionedNodes,
     edges,
+    edgeLabels,
     canvasBounds: { width: maxCanvasWidth + 48, height: cursorY },
   };
+}
+
+function estimateLabelSize(label: string): { width: number; height: number } {
+  const approxCharWidth = 6.3;
+  const rawWidth = Math.ceil(label.length * approxCharWidth) + 18;
+  const width = Math.min(EDGE_LABEL_MAX_WIDTH, Math.max(88, rawWidth));
+  const charsPerLine = Math.max(12, Math.floor((width - 16) / approxCharWidth));
+  const lines = Math.max(1, Math.ceil(label.length / charsPerLine));
+  const height = lines * 14 + 10;
+  return { width, height };
+}
+
+function rectsOverlapWithPad(a: LayoutRect, b: LayoutRect, pad = 6): boolean {
+  return (
+    a.x - pad < b.x + b.width &&
+    a.x + a.width + pad > b.x &&
+    a.y - pad < b.y + b.height &&
+    a.y + a.height + pad > b.y
+  );
+}
+
+export function computeEdgeLabelLayout(
+  nodes: PositionedNode[],
+  edges: DiagramEdge[],
+): Record<string, PositionedEdgeLabel> {
+  const nodeById = new Map(nodes.map((n) => [n.node.id, n.absoluteRect]));
+  const inDegree = new Map<string, number>();
+  const outDegree = new Map<string, number>();
+
+  for (const edge of edges) {
+    outDegree.set(edge.source, (outDegree.get(edge.source) ?? 0) + 1);
+    inDegree.set(edge.target, (inDegree.get(edge.target) ?? 0) + 1);
+  }
+
+  const placedRects: LayoutRect[] = [];
+  const result: Record<string, PositionedEdgeLabel> = {};
+
+  for (const edge of edges) {
+    const src = nodeById.get(edge.source);
+    const tgt = nodeById.get(edge.target);
+    if (!src || !tgt) continue;
+
+    const srcX = src.x + src.width / 2;
+    const srcY = src.y + src.height;
+    const tgtX = tgt.x + tgt.width / 2;
+    const tgtY = tgt.y;
+
+    const srcOut = outDegree.get(edge.source) ?? 1;
+    const tgtIn = inDegree.get(edge.target) ?? 1;
+    const downward = tgtY > srcY + 24;
+
+    let cx = (srcX + tgtX) / 2;
+    let cy = (srcY + tgtY) / 2;
+
+    if (downward) {
+      if (tgtIn > 1 && srcOut === 1) {
+        // Fan-in (e.g. multiple actors -> single system): sit cleanly below the source card
+        cx = srcX;
+        cy = srcY + Math.min(54, Math.max(36, (tgtY - srcY) * 0.3));
+      } else if (srcOut > 1 && tgtIn === 1) {
+        // Fan-out (e.g. single system -> multiple external systems): sit cleanly above the target card
+        cx = tgtX;
+        cy = tgtY - Math.min(68, Math.max(42, (tgtY - srcY) * 0.36));
+      }
+    }
+
+    const { width, height } = estimateLabelSize(edge.label);
+    const makeRect = (x: number, y: number): LayoutRect => ({
+      x: x - width / 2,
+      y: y - height / 2,
+      width,
+      height,
+    });
+
+    // Deterministic collision avoidance against already placed labels
+    const offsets: [number, number][] = [
+      [0, 0],
+      [0, -28],
+      [0, 28],
+      [0, -56],
+      [0, 56],
+      [-92, 0],
+      [92, 0],
+      [-92, -30],
+      [92, 30],
+      [0, -84],
+      [0, 84],
+    ];
+
+    let chosenX = cx;
+    let chosenY = cy;
+    let chosenRect = makeRect(cx, cy);
+
+    for (const [dx, dy] of offsets) {
+      const candidateX = cx + dx;
+      const candidateY = cy + dy;
+      const candidateRect = makeRect(candidateX, candidateY);
+      const collides = placedRects.some((r) => rectsOverlapWithPad(r, candidateRect, 6));
+      if (!collides) {
+        chosenX = candidateX;
+        chosenY = candidateY;
+        chosenRect = candidateRect;
+        break;
+      }
+    }
+
+    placedRects.push(chosenRect);
+    result[edge.id] = {
+      edgeId: edge.id,
+      x: Math.round(chosenX),
+      y: Math.round(chosenY),
+      rect: chosenRect,
+    };
+  }
+
+  return result;
 }
 
 export function buildDiagramBreadcrumb(

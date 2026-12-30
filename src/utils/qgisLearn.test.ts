@@ -20,10 +20,18 @@ import {
   buildReviewPath,
 } from './routes';
 import {
+  buildStudyExportPayload,
+  buildStudyProgressPdf,
+  serializeStudyExportJson,
+} from './studyExport';
+import {
   computeCompletionPercent,
+  countSavedNotes,
   loadStudyProgress,
   saveStudyProgress,
   toggleItemInList,
+  updateChapterNote,
+  updateGeneralNotes,
 } from './studyProgress';
 
 const rootDir = process.cwd();
@@ -80,6 +88,21 @@ test('C4 layout produces zero overlapping nodes and zero overlapping boundaries 
             false,
             `Nodes ${a.node.id} and ${b.node.id} overlap in ${diagram.id} (${viewId})`,
           );
+        }
+      }
+
+      // Check zero overlapping edge labels on all diagrams with always-visible labels (<= 10 edges)
+      if (layout.edges.length <= 10) {
+        const labels = Object.values(layout.edgeLabels);
+        assert.equal(labels.length, layout.edges.length);
+        for (let i = 0; i < labels.length; i++) {
+          for (let j = i + 1; j < labels.length; j++) {
+            assert.equal(
+              rectsOverlap(labels[i].rect, labels[j].rect),
+              false,
+              `Edge labels ${labels[i].edgeId} and ${labels[j].edgeId} overlap in ${diagram.id} (${viewId})`,
+            );
+          }
         }
       }
     }
@@ -221,7 +244,7 @@ test('parseOfficialResources parses all 4 categories and valid https URLs from d
   }
 });
 
-test('studyProgress persists and toggles chapter & flashcard state cleanly', () => {
+test('studyProgress persists and toggles chapter, flashcard, and notes state cleanly', () => {
   const mem = new Map<string, string>();
   const fakeStorage = {
     getItem: (k: string) => mem.get(k) ?? null,
@@ -233,14 +256,57 @@ test('studyProgress persists and toggles chapter & flashcard state cleanly', () 
   assert.deepEqual(loadStudyProgress(fakeStorage), {
     completedChapterIds: [],
     masteredFlashcardIds: [],
+    chapterNotes: {},
+    generalNotes: '',
   });
 
-  const next = {
+  let next = {
     completedChapterIds: toggleItemInList([], '01-panoramica-repository'),
     masteredFlashcardIds: toggleItemInList([], 'fc-01-01'),
+    chapterNotes: {},
+    generalNotes: '',
   };
+  next = updateChapterNote(next, '01-panoramica-repository', 'qgis_core è completamente headless.');
+  next = updateGeneralNotes(next, 'Rivedere QgsMapRendererParallelJob e PAL.');
   saveStudyProgress(next, fakeStorage);
+
   assert.deepEqual(loadStudyProgress(fakeStorage), next);
+  assert.equal(countSavedNotes(next), 2);
   assert.equal(computeCompletionPercent(1, 2), 50);
   assert.equal(computeCompletionPercent(0, 0), 0);
+});
+
+test('studyExport builds valid JSON payload and readable PDF binary with progress and notes', () => {
+  const progress = updateGeneralNotes(
+    updateChapterNote(
+      {
+        completedChapterIds: ['01-panoramica-repository', '04-rendering-2d-e-mapcanvas'],
+        masteredFlashcardIds: ['fc-01-01', 'fc-04-01'],
+        chapterNotes: {},
+        generalNotes: '',
+      },
+      '04-rendering-2d-e-mapcanvas',
+      'Snapshot QgsMapLayerRenderer lock-free tramite CoW.',
+    ),
+    'Obiettivo: padroneggiare rendering e provider C++.',
+  );
+
+  const payload = buildStudyExportPayload(progress, manifest, new Date('2026-12-29T12:00:00.000Z'));
+  assert.equal(payload.summary.chapters_completed, 2);
+  assert.equal(payload.summary.chapters_total, 8);
+  assert.equal(payload.summary.flashcards_mastered, 2);
+  assert.equal(payload.summary.saved_notes_count, 2);
+
+  const json = serializeStudyExportJson(payload);
+  const parsed = JSON.parse(json) as typeof payload;
+  assert.equal(parsed.general_notes, 'Obiettivo: padroneggiare rendering e provider C++.');
+  const ch4 = parsed.chapters.find((c) => c.id === '04-rendering-2d-e-mapcanvas');
+  assert.equal(ch4?.completed, true);
+  assert.equal(ch4?.note, 'Snapshot QgsMapLayerRenderer lock-free tramite CoW.');
+
+  const pdfDoc = buildStudyProgressPdf(payload);
+  const pdfBuffer = pdfDoc.output('arraybuffer');
+  const header = Buffer.from(pdfBuffer.slice(0, 5)).toString('ascii');
+  assert.equal(header, '%PDF-');
+  assert.ok(pdfBuffer.byteLength > 2000, 'PDF output should contain formatted report content');
 });

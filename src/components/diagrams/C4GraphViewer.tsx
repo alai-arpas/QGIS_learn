@@ -14,6 +14,7 @@ import { Maximize2 } from 'lucide-react';
 import type { C4GraphDiagram } from '../../../docs/types';
 import { computeC4GraphLayout } from '../../utils/c4Layout';
 import { LAYER_STYLES } from '../../utils/layerTheme';
+import { C4Edge } from './C4Edge';
 import { C4BoundaryNode, C4ElementNode } from './C4Nodes';
 import { DiagramInspector } from './DiagramInspector';
 
@@ -28,6 +29,10 @@ interface C4GraphViewerProps {
 const nodeTypes = {
   c4Boundary: C4BoundaryNode,
   c4Node: C4ElementNode,
+};
+
+const edgeTypes = {
+  c4Edge: C4Edge,
 };
 
 function C4GraphCanvasInner({
@@ -121,6 +126,7 @@ function C4GraphCanvasInner({
       const isConnectedToSelectedNode =
         selectedNodeId !== null &&
         (edge.source === selectedNodeId || edge.target === selectedNodeId);
+      const isHighlighted = isSelected || isConnectedToSelectedNode;
       const isDimmed =
         (selectedNodeId !== null && !isConnectedToSelectedNode) ||
         (selectedEdgeId !== null && !isSelected);
@@ -132,37 +138,34 @@ function C4GraphCanvasInner({
           : '#64748b';
 
       const shouldShowLabel =
-        showAllEdgeLabels ||
-        layout.edges.length <= 10 ||
-        isSelected ||
-        isConnectedToSelectedNode;
+        showAllEdgeLabels || layout.edges.length <= 10 || isHighlighted;
+
+      const labelPos = layout.edgeLabels[edge.id];
 
       return {
         id: edge.id,
         source: edge.source,
         target: edge.target,
-        type: 'smoothstep',
-        label: shouldShowLabel ? edge.label : undefined,
+        type: 'c4Edge',
         ariaLabel: `${edge.source} verso ${edge.target}: ${edge.label}`,
-        animated: isSelected || isConnectedToSelectedNode,
+        animated: isHighlighted,
+        data: {
+          labelText: edge.label,
+          showLabel: shouldShowLabel,
+          labelX: labelPos?.x,
+          labelY: labelPos?.y,
+          isHighlighted,
+          isDimmed,
+          onSelectEdge: (clickedEdgeId: string) => {
+            setSelectedEdgeId(clickedEdgeId);
+            setSelectedNodeId(null);
+          },
+        },
         style: {
           stroke: strokeColor,
-          strokeWidth: isSelected || isConnectedToSelectedNode ? 2.2 : 1.4,
+          strokeWidth: isHighlighted ? 2.2 : 1.4,
           opacity: isDimmed ? 0.22 : 0.85,
         },
-        labelStyle: {
-          fill: isSelected || isConnectedToSelectedNode ? '#0f172a' : '#475569',
-          fontSize: 11,
-          fontWeight: isSelected || isConnectedToSelectedNode ? 600 : 500,
-        },
-        labelBgStyle: {
-          fill: '#ffffff',
-          fillOpacity: isDimmed ? 0.55 : 0.94,
-          stroke: '#e2e8f0',
-          strokeWidth: 0.75,
-        },
-        labelBgPadding: [6, 3] as [number, number],
-        labelBgBorderRadius: 4,
         markerEnd: {
           type: MarkerType.ArrowClosed,
           color: strokeColor,
@@ -179,7 +182,7 @@ function C4GraphCanvasInner({
           : undefined,
       };
     });
-  }, [layout.edges, selectedEdgeId, selectedNodeId, showAllEdgeLabels]);
+  }, [layout.edges, layout.edgeLabels, selectedEdgeId, selectedNodeId, showAllEdgeLabels]);
 
   const selectedNode = useMemo(
     () => diagram.nodes.find((n) => n.id === selectedNodeId) ?? null,
@@ -270,6 +273,7 @@ function C4GraphCanvasInner({
             nodes={flowNodes}
             edges={flowEdges}
             nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
             onNodeClick={(_, node) => {
               if (node.type === 'c4Node') {
                 setSelectedNodeId(node.id);

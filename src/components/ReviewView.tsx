@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Circle,
+  Download,
   RotateCw,
   Search,
 } from 'lucide-react';
@@ -16,12 +17,14 @@ interface ReviewViewProps {
   masteredFlashcardIds: string[];
   onToggleFlashcardMastered: (cardId: string) => void;
   onOpenChapter: (chapterId: string) => void;
+  onOpenExport: () => void;
 }
 
 export function ReviewView({
   masteredFlashcardIds,
   onToggleFlashcardMastered,
   onOpenChapter,
+  onOpenExport,
 }: ReviewViewProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const mode: 'flashcards' | 'glossary' =
@@ -172,6 +175,14 @@ export function ReviewView({
               <span className="font-mono tabular-nums">
                 Padroneggiate: <strong className="text-slate-900">{masteredCount}/{manifest.flashcards.length}</strong> ({masteredPct}%)
               </span>
+              <button
+                type="button"
+                onClick={onOpenExport}
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-emerald-600 hover:text-emerald-800 transition-colors whitespace-nowrap shrink-0"
+              >
+                <Download className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                <span>Esporta</span>
+              </button>
             </div>
           </div>
 

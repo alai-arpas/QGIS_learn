@@ -18,6 +18,7 @@ import { ChapterReaderView } from './components/ChapterReaderView';
 import { ExplorerView } from './components/ExplorerView';
 import { ReviewView } from './components/ReviewView';
 import { ResourcesView } from './components/ResourcesView';
+import { StudyExportModal } from './components/StudyExportModal';
 import {
   buildChapterPath,
   buildDiagramPath,
@@ -30,6 +31,8 @@ import {
   loadStudyProgress,
   saveStudyProgress,
   toggleItemInList,
+  updateChapterNote,
+  updateGeneralNotes,
   type StudyProgressState,
 } from './utils/studyProgress';
 
@@ -68,10 +71,16 @@ function DiagramRouteView() {
 
 function ChapterRouteView({
   completedChapterIds,
+  chapterNotes,
   onToggleChapterComplete,
+  onUpdateChapterNote,
+  onOpenExport,
 }: {
   completedChapterIds: string[];
+  chapterNotes: Record<string, string>;
   onToggleChapterComplete: (chapterId: string) => void;
+  onUpdateChapterNote: (chapterId: string, note: string) => void;
+  onOpenExport: () => void;
 }) {
   const { chapterId } = useParams<{ chapterId: string }>();
   const navigate = useNavigate();
@@ -81,19 +90,23 @@ function ChapterRouteView({
     <ChapterReaderView
       activeChapterId={resolvedId}
       completedChapterIds={completedChapterIds}
+      chapterNote={chapterNotes[resolvedId] ?? ''}
       onSelectChapter={(nextId) => navigate(buildChapterPath(nextId))}
       onToggleChapterComplete={onToggleChapterComplete}
+      onUpdateChapterNote={(note) => onUpdateChapterNote(resolvedId, note)}
       onOpenDiagram={(diagId) => navigate(buildDiagramPath(diagId))}
       onOpenClass={(className) =>
         navigate(buildExplorerPath({ tab: 'classes', query: className }))
       }
       onOpenResources={() => navigate(buildResourcesPath())}
+      onOpenExport={onOpenExport}
     />
   );
 }
 
 export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
   const [progress, setProgress] = useState<StudyProgressState>(() => loadStudyProgress());
   const location = useLocation();
   const navigate = useNavigate();
@@ -120,6 +133,14 @@ export default function App() {
       ...prev,
       masteredFlashcardIds: toggleItemInList(prev.masteredFlashcardIds, cardId),
     }));
+  };
+
+  const handleUpdateChapterNote = (chapterId: string, note: string) => {
+    setProgress((prev) => updateChapterNote(prev, chapterId, note));
+  };
+
+  const handleUpdateGeneralNotes = (notes: string) => {
+    setProgress((prev) => updateGeneralNotes(prev, notes));
   };
 
   return (
@@ -235,6 +256,7 @@ export default function App() {
                   else if (tab === 'review') navigate(buildReviewPath());
                   else navigate(buildResourcesPath({ category: categoryId }));
                 }}
+                onOpenExport={() => setExportModalOpen(true)}
               />
             }
           />
@@ -252,7 +274,10 @@ export default function App() {
             element={
               <ChapterRouteView
                 completedChapterIds={progress.completedChapterIds}
+                chapterNotes={progress.chapterNotes}
                 onToggleChapterComplete={handleToggleChapterComplete}
+                onUpdateChapterNote={handleUpdateChapterNote}
+                onOpenExport={() => setExportModalOpen(true)}
               />
             }
           />
@@ -274,6 +299,7 @@ export default function App() {
                 masteredFlashcardIds={progress.masteredFlashcardIds}
                 onToggleFlashcardMastered={handleToggleFlashcardMastered}
                 onOpenChapter={(chapterId) => navigate(buildChapterPath(chapterId))}
+                onOpenExport={() => setExportModalOpen(true)}
               />
             }
           />
@@ -281,6 +307,14 @@ export default function App() {
           <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
         </Routes>
       </main>
+
+      <StudyExportModal
+        isOpen={exportModalOpen}
+        progress={progress}
+        onClose={() => setExportModalOpen(false)}
+        onUpdateGeneralNotes={handleUpdateGeneralNotes}
+        onUpdateChapterNote={handleUpdateChapterNote}
+      />
 
       {/* Clean Policy & Attribution Footer */}
       <footer className="mt-12 border-t border-slate-200 bg-white">

@@ -5,13 +5,18 @@ import {
   CheckCircle2,
   Circle,
   Compass,
+  Download,
   ExternalLink,
   GitBranch,
   Layers,
 } from 'lucide-react';
 import { getDiagramShortLabel, manifest, officialResourcesMarkdown } from '../data/content';
 import { parseOfficialResources } from '../utils/resources';
-import { computeCompletionPercent, type StudyProgressState } from '../utils/studyProgress';
+import {
+  computeCompletionPercent,
+  countSavedNotes,
+  type StudyProgressState,
+} from '../utils/studyProgress';
 
 interface LearningPathViewProps {
   progress: StudyProgressState;
@@ -19,6 +24,7 @@ interface LearningPathViewProps {
   onOpenChapter: (chapterId: string) => void;
   onOpenDiagram: (diagramId: string) => void;
   onNavigateTab: (tab: 'explorer' | 'review' | 'resources', categoryId?: string) => void;
+  onOpenExport: () => void;
 }
 
 type DiagramFilter = 'all' | 'overview' | 'components' | 'sequence';
@@ -29,8 +35,10 @@ export function LearningPathView({
   onOpenChapter,
   onOpenDiagram,
   onNavigateTab,
+  onOpenExport,
 }: LearningPathViewProps) {
   const [diagramFilter, setDiagramFilter] = useState<DiagramFilter>('all');
+  const savedNotesCount = countSavedNotes(progress);
 
   const completedCount = manifest.chapters.filter((ch) =>
     progress.completedChapterIds.includes(ch.id),
@@ -126,6 +134,18 @@ export function LearningPathView({
             >
               <BookOpen className="h-4 w-4 text-slate-500" aria-hidden="true" />
               <span>Leggi Capitolo 01</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenExport}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 hover:border-emerald-600 hover:text-emerald-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            >
+              <Download className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+              <span>
+                Note &amp; Esporta
+                {savedNotesCount > 0 ? ` (${savedNotesCount})` : ''}
+              </span>
             </button>
           </div>
         </div>
