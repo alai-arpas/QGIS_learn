@@ -1,0 +1,152 @@
+{
+  "schema_version": "1.0.0",
+  "id": "c4-l3-processing-analysis",
+  "title": "QGIS — C4 Level 3: Processing Framework, qgis_analysis & qgis_process",
+  "subtitle": "QgsProcessingRegistry, 315 native C++ algorithms, analytical engines, .model3 models, Python providers, and headless CLI",
+  "c4_level": "L3-Component",
+  "kind": "c4-graph",
+  "parent_diagram_id": "c4-l2-containers",
+  "chapter_ids": ["06-analysis-processing-e-cli"],
+  "available_views": [
+    { "id": "all", "label": "Full architecture", "description": "All Processing, Analysis, and CLI components" },
+    { "id": "native-cpp", "label": "Native C++ Stack", "description": "QgsProcessingRegistry, QgsNativeAlgorithms (315), PDAL, and C++ engines" },
+    { "id": "cli-headless", "label": "Headless CLI Flow", "description": "qgis_process (QgsProcessingExec) + ConsoleFeedback (--json)" },
+    { "id": "models-python", "label": "Models & Python Providers", "description": "Toolbox UI, Model Designer (.model3), and GDAL/GRASS/QGIS providers" }
+  ],
+  "boundaries": [
+    { "id": "b-proc-hosts", "label": "Execution Hosts (CLI & Desktop UI)", "layer": "application" },
+    { "id": "b-proc-python", "label": "python/plugins/ — Processing Plugin & External Providers", "layer": "bridge" },
+    { "id": "b-proc-analysis", "label": "qgis_analysis — Native C++ Algorithms & Engines", "layer": "domain" },
+    { "id": "b-proc-core", "label": "qgis_core — Headless Processing Engine", "layer": "core" }
+  ],
+  "nodes": [
+    {
+      "id": "pr-cli",
+      "label": "qgis_process (QgsProcessingExec)",
+      "c4_type": "component",
+      "layer": "application",
+      "boundary_id": "b-proc-hosts",
+      "technology": "Headless CLI + ConsoleFeedback (--json)",
+      "description": "Runs algorithms and models from the terminal (list, help, run, plugins) with plain text or structured JSON output.",
+      "qgis_paths": ["src/process/main.cpp", "src/process/qgsprocess.cpp"],
+      "related_classes": ["QgsProcessingExec"],
+      "chapter_ids": ["06-analysis-processing-e-cli"],
+      "views": ["all", "cli-headless"]
+    },
+    {
+      "id": "pr-toolbox",
+      "label": "Toolbox, Model Designer & Batch UI",
+      "c4_type": "component",
+      "layer": "application",
+      "boundary_id": "b-proc-hosts",
+      "technology": "qgis_gui + python/plugins/processing",
+      "description": "Auto-generates UI dialogs from parameterDefinitions(), manages visual .model3 graphs, and runs batch jobs.",
+      "qgis_paths": ["src/gui/processing/", "python/plugins/processing/"],
+      "chapter_ids": ["06-analysis-processing-e-cli"],
+      "views": ["all", "models-python"]
+    },
+    {
+      "id": "pr-py-providers",
+      "label": "Python Providers (GDAL / GRASS / QGIS)",
+      "c4_type": "component",
+      "layer": "bridge",
+      "boundary_id": "b-proc-python",
+      "technology": "Python / PyQGIS",
+      "description": "Wrappers around external tools (GDAL/OGR, GRASS), Python qgis:* algorithms, and user scripts/plugins.",
+      "qgis_paths": ["python/plugins/gdalprovider/", "python/plugins/grassprovider/", "python/plugins/qgisprovider/"],
+      "chapter_ids": ["06-analysis-processing-e-cli"],
+      "views": ["all", "cli-headless", "models-python"]
+    },
+    {
+      "id": "pr-native",
+      "label": "QgsNativeAlgorithms (native:*)",
+      "c4_type": "component",
+      "layer": "domain",
+      "boundary_id": "b-proc-analysis",
+      "technology": "C++20 (315 algorithms)",
+      "description": "High-performance native C++ provider covering geometries, topology, coverage, rasters, meshes, and SQL.",
+      "qgis_paths": ["src/analysis/processing/qgsnativealgorithms.h", "src/analysis/processing/"],
+      "metrics": { "native_algorithms": 315 },
+      "related_classes": ["QgsNativeAlgorithms"],
+      "chapter_ids": ["06-analysis-processing-e-cli"],
+      "views": ["all", "native-cpp", "cli-headless"]
+    },
+    {
+      "id": "pr-pdal-3d",
+      "label": "QgsPdalAlgorithms & Qgs3DAlgorithms",
+      "c4_type": "component",
+      "layer": "domain",
+      "boundary_id": "b-proc-analysis",
+      "technology": "C++20 / PDAL wrench / Qt3D",
+      "description": "Native algorithms for point clouds (LAS/LAZ/COPC/EPT) and 3D processing workflows.",
+      "qgis_paths": ["src/analysis/processing/", "src/3d/processing/"],
+      "related_classes": ["QgsPdalAlgorithms"],
+      "chapter_ids": ["06-analysis-processing-e-cli"],
+      "views": ["all", "native-cpp", "cli-headless"]
+    },
+    {
+      "id": "pr-engines",
+      "label": "C++ Analytical Engines (RasterCalc, Network, TIN)",
+      "c4_type": "component",
+      "layer": "domain",
+      "boundary_id": "b-proc-analysis",
+      "technology": "Flex/Bison + Graphs + Interpolation",
+      "description": "Raster calculator, IDW/TIN spatial interpolation, Dijkstra road-network routing, and GCP georeferencing.",
+      "qgis_paths": ["src/analysis/raster/", "src/analysis/interpolation/", "src/analysis/network/", "src/analysis/georeferencing/"],
+      "chapter_ids": ["06-analysis-processing-e-cli"],
+      "views": ["all", "native-cpp"]
+    },
+    {
+      "id": "pr-registry",
+      "label": "QgsProcessingRegistry",
+      "c4_type": "component",
+      "layer": "core",
+      "boundary_id": "b-proc-core",
+      "technology": "QgsApplication::processingRegistry()",
+      "description": "Central registry of providers, algorithms, parameter types, and input/output compatibility.",
+      "qgis_paths": ["src/core/processing/qgsprocessingregistry.h"],
+      "related_classes": ["QgsProcessingRegistry", "QgsProcessingProvider"],
+      "chapter_ids": ["06-analysis-processing-e-cli"],
+      "views": ["all", "native-cpp", "cli-headless", "models-python"]
+    },
+    {
+      "id": "pr-alg-base",
+      "label": "QgsProcessingAlgorithm & ModelAlgorithm",
+      "c4_type": "component",
+      "layer": "core",
+      "boundary_id": "b-proc-core",
+      "technology": "Prototype create() + FeatureBased + .model3",
+      "description": "Base contract for single algorithms, in-place feature-based algorithms, and composable graphical models.",
+      "qgis_paths": ["src/core/processing/qgsprocessingalgorithm.h"],
+      "related_classes": ["QgsProcessingAlgorithm", "QgsProcessingFeatureBasedAlgorithm", "QgsProcessingModelAlgorithm"],
+      "chapter_ids": ["06-analysis-processing-e-cli"],
+      "views": ["all", "native-cpp", "cli-headless", "models-python"]
+    },
+    {
+      "id": "pr-ctx",
+      "label": "QgsProcessingContext & Feedback",
+      "c4_type": "component",
+      "layer": "core",
+      "boundary_id": "b-proc-core",
+      "technology": "Thread-safe FeatureSource / Sink",
+      "description": "Manages execution context, temporary layers, CRS, progress reporting, and cooperative cancellation.",
+      "qgis_paths": ["src/core/processing/qgsprocessingcontext.h", "src/core/processing/qgsprocessingfeedback.h"],
+      "related_classes": ["QgsProcessingContext", "QgsProcessingFeedback"],
+      "chapter_ids": ["06-analysis-processing-e-cli"],
+      "views": ["all", "native-cpp", "cli-headless", "models-python"]
+    }
+  ],
+  "edges": [
+    { "id": "pa1", "source": "pr-cli", "target": "pr-registry", "label": "addProvider() & algorithmById()", "kind": "calls", "views": ["all", "cli-headless"] },
+    { "id": "pa2", "source": "pr-cli", "target": "pr-py-providers", "label": "Optional loadPlugins()", "kind": "loads", "views": ["all", "cli-headless"] },
+    { "id": "pa3", "source": "pr-toolbox", "target": "pr-registry", "label": "Lists algorithms & parameters", "kind": "uses", "views": ["all", "models-python"] },
+    { "id": "pa4", "source": "pr-toolbox", "target": "pr-py-providers", "label": "Loads Python providers", "kind": "loads", "views": ["all", "models-python"] },
+    { "id": "pa5", "source": "pr-registry", "target": "pr-native", "label": "Hosts native:* provider", "kind": "uses", "views": ["all", "native-cpp", "cli-headless"] },
+    { "id": "pa6", "source": "pr-registry", "target": "pr-pdal-3d", "label": "Hosts pdal:* and 3d:*", "kind": "uses", "views": ["all", "native-cpp", "cli-headless"] },
+    { "id": "pa7", "source": "pr-registry", "target": "pr-py-providers", "label": "Hosts gdal:*, grass:*, qgis:*", "kind": "uses", "views": ["all", "cli-headless", "models-python"] },
+    { "id": "pa8", "source": "pr-native", "target": "pr-alg-base", "label": "Implements 315 algorithms", "kind": "depends_on", "views": ["all", "native-cpp"] },
+    { "id": "pa9", "source": "pr-native", "target": "pr-engines", "label": "Uses RasterCalc, Network, TIN", "kind": "calls", "views": ["all", "native-cpp"] },
+    { "id": "pa10", "source": "pr-py-providers", "target": "pr-alg-base", "label": "Extends via PyQGIS", "kind": "depends_on", "views": ["all", "models-python"] },
+    { "id": "pa11", "source": "pr-alg-base", "target": "pr-ctx", "label": "processAlgorithm(ctx, feedback)", "kind": "calls", "views": ["all", "native-cpp", "cli-headless", "models-python"] }
+  ]
+}

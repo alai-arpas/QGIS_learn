@@ -10,7 +10,7 @@ import {
   RotateCw,
   Search,
 } from 'lucide-react';
-import { manifest } from '../data/content';
+import { useLanguage } from '../contexts/LanguageContext';
 import { computeCompletionPercent } from '../utils/studyProgress';
 
 interface ReviewViewProps {
@@ -26,6 +26,10 @@ export function ReviewView({
   onOpenChapter,
   onOpenExport,
 }: ReviewViewProps) {
+  const { t, content } = useLanguage();
+  const { manifest } = content;
+  const rv = t.review;
+
   const [searchParams, setSearchParams] = useSearchParams();
   const mode: 'flashcards' | 'glossary' =
     searchParams.get('tab') === 'glossary' ? 'glossary' : 'flashcards';
@@ -44,7 +48,7 @@ export function ReviewView({
   const filteredCards = useMemo(() => {
     if (chapterFilter === 'all') return manifest.flashcards;
     return manifest.flashcards.filter((fc) => fc.chapter_id === chapterFilter);
-  }, [chapterFilter]);
+  }, [chapterFilter, manifest.flashcards]);
 
   const safeIndex = Math.min(cardIndex, Math.max(0, filteredCards.length - 1));
   const currentCard = filteredCards[safeIndex] ?? null;
@@ -57,14 +61,17 @@ export function ReviewView({
         entry.term.toLowerCase().includes(q) ||
         entry.definition.toLowerCase().includes(q),
     );
-  }, [glossaryQuery]);
+  }, [glossaryQuery, manifest.glossary]);
 
   const masteredCount = manifest.flashcards.filter((fc) =>
     masteredFlashcardIds.includes(fc.id),
   ).length;
   const masteredPct = computeCompletionPercent(masteredCount, manifest.flashcards.length);
 
-  const chapterMap = new Map(manifest.chapters.map((c) => [c.id, c]));
+  const chapterMap = useMemo(
+    () => new Map(manifest.chapters.map((c) => [c.id, c])),
+    [manifest.chapters],
+  );
 
   const handleFilterChange = (nextFilter: string) => {
     const next = new URLSearchParams(searchParams);
@@ -87,16 +94,14 @@ export function ReviewView({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900">
-            Ripasso Interattivo &amp; Glossario
+            {rv.title}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Verifica la comprensione dei pattern architetturali di QGIS con flashcard filtrabili per capitolo e glossario tecnico.
-          </p>
+          <p className="mt-1 text-sm text-slate-600">{rv.subtitle}</p>
         </div>
 
         <div
           role="tablist"
-          aria-label="Sezione ripasso"
+          aria-label={rv.sectionAria}
           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 self-start"
         >
           <button
@@ -110,7 +115,7 @@ export function ReviewView({
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
-            Flashcard ({manifest.flashcards.length})
+            {rv.flashcardsTab} ({manifest.flashcards.length})
           </button>
           <button
             role="tab"
@@ -123,7 +128,7 @@ export function ReviewView({
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
-            Glossario ({manifest.glossary.length})
+            {rv.glossaryTab} ({manifest.glossary.length})
           </button>
         </div>
       </div>
@@ -134,7 +139,7 @@ export function ReviewView({
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
             <div
               role="group"
-              aria-label="Filtra flashcard per capitolo"
+              aria-label={rv.filterByChapterAria}
               className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1"
             >
               <button
@@ -147,7 +152,7 @@ export function ReviewView({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Tutti i capitoli ({manifest.flashcards.length})
+                {rv.allChapters} ({manifest.flashcards.length})
               </button>
               {manifest.chapters.map((ch) => {
                 const count = manifest.flashcards.filter(
@@ -165,7 +170,7 @@ export function ReviewView({
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Cap. 0{ch.order} ({count})
+                    {rv.chapterAbbrev} 0{ch.order} ({count})
                   </button>
                 );
               })}
@@ -173,7 +178,11 @@ export function ReviewView({
 
             <div className="flex items-center gap-3 text-xs text-slate-600">
               <span className="font-mono tabular-nums">
-                Padroneggiate: <strong className="text-slate-900">{masteredCount}/{manifest.flashcards.length}</strong> ({masteredPct}%)
+                {rv.masteredLabel}{' '}
+                <strong className="text-slate-900">
+                  {masteredCount}/{manifest.flashcards.length}
+                </strong>{' '}
+                ({masteredPct}%)
               </span>
               <button
                 type="button"
@@ -181,7 +190,7 @@ export function ReviewView({
                 className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-emerald-600 hover:text-emerald-800 transition-colors whitespace-nowrap shrink-0"
               >
                 <Download className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-                <span>Esporta</span>
+                <span>{rv.exportBtn}</span>
               </button>
             </div>
           </div>
@@ -193,15 +202,15 @@ export function ReviewView({
                 <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8 min-h-[290px] flex flex-col justify-between">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                     <span className="font-mono tabular-nums">
-                      Scheda {safeIndex + 1} di {filteredCards.length} ·{' '}
-                      {isFlipped ? 'Risposta' : 'Domanda'}
+                      {rv.cardCounter(safeIndex + 1, filteredCards.length)} ·{' '}
+                      {isFlipped ? rv.answerLabel : rv.questionLabel}
                     </span>
                     <button
                       type="button"
                       onClick={() => onOpenChapter(currentCard.chapter_id)}
                       className="text-emerald-700 hover:underline font-medium"
                     >
-                      Cap. 0{chapterMap.get(currentCard.chapter_id)?.order ?? '?'} — Apri capitolo
+                      {rv.openChapterLink(chapterMap.get(currentCard.chapter_id)?.order ?? '?')}
                     </button>
                   </div>
 
@@ -229,7 +238,7 @@ export function ReviewView({
                       className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
                     >
                       <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{isFlipped ? 'Mostra domanda' : 'Mostra risposta'}</span>
+                      <span>{isFlipped ? rv.showQuestion : rv.showAnswer}</span>
                     </button>
 
                     <button
@@ -249,8 +258,8 @@ export function ReviewView({
                       )}
                       <span>
                         {masteredFlashcardIds.includes(currentCard.id)
-                          ? 'Padroneggiata'
-                          : 'Segna come imparata'}
+                          ? rv.mastered
+                          : rv.markMastered}
                       </span>
                     </button>
                   </div>
@@ -265,7 +274,7 @@ export function ReviewView({
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
                   >
                     <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                    <span>Precedente</span>
+                    <span>{rv.prev}</span>
                   </button>
 
                   <button
@@ -274,7 +283,7 @@ export function ReviewView({
                     onClick={() => handleMove(1)}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
                   >
-                    <span>Successiva</span>
+                    <span>{rv.next}</span>
                     <ChevronRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
@@ -283,7 +292,7 @@ export function ReviewView({
               {/* Card Index List */}
               <aside className="rounded-xl border border-slate-200 bg-white p-4">
                 <h3 className="font-display text-xs font-semibold text-slate-900 mb-3">
-                  Elenco schede ({filteredCards.length})
+                  {rv.cardsListHeading(filteredCards.length)}
                 </h3>
                 <ul className="space-y-1.5 max-h-[420px] overflow-y-auto pr-1">
                   {filteredCards.map((fc, idx) => {
@@ -328,7 +337,7 @@ export function ReviewView({
           <div className="rounded-xl border border-slate-200 bg-white p-4">
             <div className="relative max-w-md">
               <label htmlFor="glossary-search" className="sr-only">
-                Cerca nel glossario QGIS
+                {rv.glossarySearchLabel}
               </label>
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -339,7 +348,7 @@ export function ReviewView({
                 type="search"
                 value={glossaryQuery}
                 onChange={(e) => setGlossaryQuery(e.target.value)}
-                placeholder="Cerca termine (es. Registry Pattern, DeferredDelete)..."
+                placeholder={rv.glossarySearchPlaceholder}
                 className="w-full rounded-lg border border-slate-300 bg-slate-50/50 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
               />
             </div>
@@ -347,7 +356,7 @@ export function ReviewView({
 
           {filteredGlossary.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white px-6 py-10 text-center text-sm text-slate-600">
-              Nessun termine trovato per &ldquo;{glossaryQuery}&rdquo;.
+              {rv.glossaryNoResults(glossaryQuery)}
             </div>
           ) : (
             <dl className="grid grid-cols-1 gap-4 md:grid-cols-2">

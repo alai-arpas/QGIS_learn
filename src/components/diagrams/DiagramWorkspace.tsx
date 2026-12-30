@@ -1,5 +1,6 @@
 import { ArrowUp, ChevronRight, Layers } from 'lucide-react';
-import { allDiagramsById, getDiagramShortLabel, manifest } from '../../data/content';
+import { useLanguage } from '../../contexts/LanguageContext';
+import { getDiagramShortLabel } from '../../data/content';
 import { buildDiagramBreadcrumb } from '../../utils/c4Layout';
 import { C4GraphViewer } from './C4GraphViewer';
 import { SequenceStepperViewer } from './SequenceStepperViewer';
@@ -19,6 +20,9 @@ export function DiagramWorkspace({
   onOpenChapter,
   onOpenClass,
 }: DiagramWorkspaceProps) {
+  const { lang, t, content } = useLanguage();
+  const { allDiagramsById, manifest } = content;
+
   const diagram = allDiagramsById[activeDiagramId] ?? allDiagramsById['c4-l1-context'];
   const breadcrumbs = buildDiagramBreadcrumb(diagram.id, manifest.diagrams);
   const currentRegistryEntry = manifest.diagrams.find((d) => d.id === diagram.id);
@@ -38,7 +42,7 @@ export function DiagramWorkspace({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <nav
-            aria-label="Breadcrumb livelli C4"
+            aria-label={t.diagrams.breadcrumbAria}
             className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500"
           >
             {breadcrumbs.map((entry, index) => {
@@ -50,7 +54,7 @@ export function DiagramWorkspace({
                   )}
                   {isLast ? (
                     <span className="font-semibold text-emerald-800">
-                      {getDiagramShortLabel(entry)}
+                      {getDiagramShortLabel(entry, lang)}
                     </span>
                   ) : (
                     <button
@@ -58,7 +62,7 @@ export function DiagramWorkspace({
                       onClick={() => onSelectDiagram(entry.id, null)}
                       className="hover:text-slate-900 hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded"
                     >
-                      {getDiagramShortLabel(entry)}
+                      {getDiagramShortLabel(entry, lang)}
                     </button>
                   )}
                 </span>
@@ -66,7 +70,9 @@ export function DiagramWorkspace({
             })}
             <span aria-hidden="true">·</span>
             <span>
-              {diagram.kind === 'sequence-flow' ? 'Sequenza Interattiva' : 'Grafo C4 Interattivo'}
+              {diagram.kind === 'sequence-flow'
+                ? t.diagrams.interactiveSequence
+                : t.diagrams.interactiveGraph}
             </span>
           </nav>
 
@@ -85,14 +91,14 @@ export function DiagramWorkspace({
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             >
               <ArrowUp className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-              <span>Livello superiore</span>
+              <span>{t.diagrams.parentLevel}</span>
             </button>
           )}
 
           <div className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600/20">
             <Layers className="h-3.5 w-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
             <label htmlFor="diagram-selector" className="sr-only">
-              Seleziona diagramma C4 o sequenza
+              {t.diagrams.selectDiagramAria}
             </label>
             <select
               id="diagram-selector"
@@ -100,24 +106,24 @@ export function DiagramWorkspace({
               onChange={(e) => onSelectDiagram(e.target.value, null)}
               className="bg-transparent pr-2 py-0.5 text-xs font-semibold text-slate-900 focus:outline-none cursor-pointer"
             >
-              <optgroup label="Architettura Generale (L1–L2)">
+              <optgroup label={t.diagrams.groupOverview}>
                 {overviewDiagrams.map((entry) => (
                   <option key={entry.id} value={entry.id}>
-                    {getDiagramShortLabel(entry)}
+                    {getDiagramShortLabel(entry, lang)}
                   </option>
                 ))}
               </optgroup>
-              <optgroup label="C4 Livello 3 — Componenti">
+              <optgroup label={t.diagrams.groupComponents}>
                 {componentDiagrams.map((entry) => (
                   <option key={entry.id} value={entry.id}>
-                    {getDiagramShortLabel(entry)}
+                    {getDiagramShortLabel(entry, lang)}
                   </option>
                 ))}
               </optgroup>
-              <optgroup label="Sequenze Interattive Step-by-Step">
+              <optgroup label={t.diagrams.groupSequences}>
                 {sequenceDiagrams.map((entry) => (
                   <option key={entry.id} value={entry.id}>
-                    {getDiagramShortLabel(entry)}
+                    {getDiagramShortLabel(entry, lang)}
                   </option>
                 ))}
               </optgroup>

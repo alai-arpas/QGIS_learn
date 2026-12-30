@@ -1,6 +1,8 @@
 # QGIS Learn — Studio e Documentazione del Progetto QGIS
 
-Spazio personale di studio per comprendere in profondità l'architettura, i moduli C++/Python e i meccanismi interni di **QGIS**, costruendo documentazione progressiva e un dataset strutturato pronto per un'app didattica interattiva in **React + TypeScript** (sviluppata con **Google AI Studio**).
+🌐 **Lingua / Language:** **Italiano** · [English](README.en.md)
+
+Spazio personale di studio bilingue (IT / EN) per comprendere in profondità l'architettura, i moduli C++/Python e i meccanismi interni di **QGIS**, costruendo documentazione progressiva e un dataset strutturato pronto per un'app didattica interattiva in **React + TypeScript** (sviluppata con **Google AI Studio**).
 
 > **Nota sullo scopo del progetto e policy QGIS (QEP-408 / `AGENTS.md`)**
 > Questo è un repository **personale, indipendente ed esclusivamente didattico** creato per studiare l'architettura di QGIS. Non è documentazione ufficiale del progetto QGIS. Il repository QGIS (`../QGIS`) viene consultato **esclusivamente in sola lettura**; nessun file viene modificato in QGIS e nessun codice, testo o materiale prodotto qui è destinato a pull request, issue, review o contributi verso i repository ufficiali di QGIS.

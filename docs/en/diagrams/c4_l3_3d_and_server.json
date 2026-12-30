@@ -1,0 +1,149 @@
+{
+  "schema_version": "1.0.0",
+  "id": "c4-l3-3d-and-server",
+  "title": "QGIS — C4 Level 3: QGIS 3D (Qt3D) & QGIS Server (FastCGI / OGC)",
+  "subtitle": "Qgs3DMapScene ECS scene, QgsChunkedEntity quadtree streaming, multi-pass Framegraph, and QgsServer FastCGI/OGC pipeline",
+  "c4_level": "L3-Component",
+  "kind": "c4-graph",
+  "parent_diagram_id": "c4-l2-containers",
+  "chapter_ids": ["07-qgis-3d-e-server"],
+  "available_views": [
+    { "id": "all", "label": "QGIS 3D + Server", "description": "Both subsystems built on top of qgis_core" },
+    { "id": "qgis-3d", "label": "QGIS 3D only (Qt3D)", "description": "Qgs3DMapScene, QgsChunkedEntity, QgsFrameGraph, and materials" },
+    { "id": "qgis-server", "label": "QGIS Server only (OGC)", "description": "QgsServer, QgsConfigCache, QgsServiceRegistry, WMS/WFS/WFS3, and Filters" }
+  ],
+  "boundaries": [
+    { "id": "b-srv-host", "label": "qgis_server (src/server) — FastCGI, Cache, OGC Routing & Filters", "layer": "application" },
+    { "id": "b-3d-ui", "label": "qgis_3d (src/3d) — Qt3D Scene, LOD Chunks & Framegraph", "layer": "ui" },
+    { "id": "b-shared-core", "label": "qgis_core — Shared Engine (Projects, Layers, Symbology)", "layer": "core" }
+  ],
+  "nodes": [
+    {
+      "id": "s-qgsserver",
+      "label": "QgsServer & QgsConfigCache",
+      "c4_type": "component",
+      "layer": "application",
+      "boundary_id": "b-srv-host",
+      "technology": "FastCGI / QgsCapabilitiesCache",
+      "description": "Drives handleRequest(), caches .qgs/.qgz projects (QgsConfigCache), and caches GetCapabilities responses.",
+      "qgis_paths": ["src/server/qgsserver.h", "src/server/qgsconfigcache.h"],
+      "related_classes": ["QgsServer", "QgsConfigCache"],
+      "chapter_ids": ["07-qgis-3d-e-server"],
+      "views": ["all", "qgis-server"]
+    },
+    {
+      "id": "s-registry",
+      "label": "QgsServiceRegistry",
+      "c4_type": "component",
+      "layer": "application",
+      "boundary_id": "b-srv-host",
+      "technology": "QgsServiceNativeLoader",
+      "description": "Loads shared service modules and routes both classic OGC queries (SERVICE=) and RESTful paths (QgsServerApi).",
+      "qgis_paths": ["src/server/qgsserviceregistry.cpp", "src/server/services/CMakeLists.txt"],
+      "related_classes": ["QgsServiceRegistry"],
+      "chapter_ids": ["07-qgis-3d-e-server"],
+      "views": ["all", "qgis-server"]
+    },
+    {
+      "id": "s-ogc-classic",
+      "label": "OGC Services (WMS / WMTS / WFS / WCS)",
+      "c4_type": "component",
+      "layer": "application",
+      "boundary_id": "b-srv-host",
+      "technology": "QgsService Modules",
+      "description": "Classic OGC services for raster maps, tiles, vector features, coverages, and PDF print layouts.",
+      "qgis_paths": ["src/server/services/wms/", "src/server/services/wfs/", "src/server/services/wcs/", "src/server/services/wmts/"],
+      "chapter_ids": ["07-qgis-3d-e-server"],
+      "views": ["all", "qgis-server"]
+    },
+    {
+      "id": "s-ogc-api",
+      "label": "REST APIs (WFS3 / OGC API & Landing Page)",
+      "c4_type": "component",
+      "layer": "application",
+      "boundary_id": "b-srv-host",
+      "technology": "QgsServerApi + Inja Templates",
+      "description": "Modern RESTful APIs routed via accept(url) and QgsServerOgcApiHandler (GeoJSON + HTML).",
+      "qgis_paths": ["src/server/qgsserverapi.h", "src/server/services/wfs3/", "src/server/services/landingpage/"],
+      "related_classes": ["QgsServerApi"],
+      "chapter_ids": ["07-qgis-3d-e-server"],
+      "views": ["all", "qgis-server"]
+    },
+    {
+      "id": "s-filters",
+      "label": "QgsServerFilter & AccessControlFilter",
+      "c4_type": "component",
+      "layer": "application",
+      "boundary_id": "b-srv-host",
+      "technology": "QgsServerInterface + Python Plugins",
+      "description": "Intercepts requests and responses for per-feature ACLs, authentication, and caching (QgsServerCacheFilter).",
+      "qgis_paths": ["src/server/qgsserverfilter.cpp", "src/server/qgsaccesscontrolfilter.cpp"],
+      "related_classes": ["QgsServerFilter", "QgsAccessControlFilter"],
+      "chapter_ids": ["07-qgis-3d-e-server"],
+      "views": ["all", "qgis-server"]
+    },
+    {
+      "id": "d3-scene",
+      "label": "Qgs3DMapScene",
+      "c4_type": "component",
+      "layer": "ui",
+      "boundary_id": "b-3d-ui",
+      "technology": "Qt3DCore::QEntity (ECS)",
+      "description": "Root 3D scene entity: CameraController, QgsTerrainEntity / QgsGlobeEntity (3D globe), Skybox, and lights.",
+      "qgis_paths": ["src/3d/qgs3dmapscene.h"],
+      "related_classes": ["Qgs3DMapScene", "QgsTerrainEntity", "QgsGlobeEntity"],
+      "chapter_ids": ["07-qgis-3d-e-server"],
+      "views": ["all", "qgis-3d"]
+    },
+    {
+      "id": "d3-chunks",
+      "label": "QgsChunkedEntity (LOD Quadtree)",
+      "c4_type": "component",
+      "layer": "ui",
+      "boundary_id": "b-3d-ui",
+      "technology": "QgsChunkLoader + QFuture + RayCast",
+      "description": "Async LOD streaming governed by error threshold tau and primitive budget; supports rayIntersection() for 3D identify.",
+      "qgis_paths": ["src/3d/chunks/qgschunkedentity.h"],
+      "related_classes": ["QgsChunkedEntity"],
+      "chapter_ids": ["07-qgis-3d-e-server"],
+      "views": ["all", "qgis-3d"]
+    },
+    {
+      "id": "d3-framegraph",
+      "label": "QgsFrameGraph (Multi-Pass GPU)",
+      "c4_type": "component",
+      "layer": "ui",
+      "boundary_id": "b-3d-ui",
+      "technology": "Qt3DRender + GLSL Shaders",
+      "description": "GPU pipeline: Forward, Shadow, Depth, Ambient Occlusion (SSAO), Bloom, Highlights, and PostProcessing.",
+      "qgis_paths": ["src/3d/framegraph/", "src/3d/shaders/", "src/3d/materials/"],
+      "related_classes": ["QgsFrameGraph"],
+      "chapter_ids": ["07-qgis-3d-e-server"],
+      "views": ["all", "qgis-3d"]
+    },
+    {
+      "id": "shared-core",
+      "label": "qgis_core (QgsProject, Layers, Rendering)",
+      "c4_type": "component",
+      "layer": "core",
+      "boundary_id": "b-shared-core",
+      "technology": "C++20 / Qt6 Core",
+      "description": "Provides .qgs/.qgz projects, data providers, geometries, symbology, PAL, and layouts to both 3D and Server.",
+      "qgis_paths": ["src/core/"],
+      "related_classes": ["QgsProject", "QgsMapLayer"],
+      "chapter_ids": ["07-qgis-3d-e-server"],
+      "views": ["all", "qgis-3d", "qgis-server"]
+    }
+  ],
+  "edges": [
+    { "id": "se1", "source": "s-qgsserver", "target": "s-registry", "label": "Routes request", "kind": "calls", "views": ["all", "qgis-server"] },
+    { "id": "se2", "source": "s-qgsserver", "target": "s-filters", "label": "Runs filter/ACL/cache hooks", "kind": "calls", "views": ["all", "qgis-server"] },
+    { "id": "se3", "source": "s-registry", "target": "s-ogc-classic", "label": "SERVICE=WMS/WMTS/WFS/WCS", "kind": "calls", "views": ["all", "qgis-server"] },
+    { "id": "se4", "source": "s-registry", "target": "s-ogc-api", "label": "URL routing accept(url)", "kind": "calls", "views": ["all", "qgis-server"] },
+    { "id": "se5", "source": "s-ogc-classic", "target": "shared-core", "label": "2D Rendering / Layouts / Features", "kind": "uses", "views": ["all", "qgis-server"] },
+    { "id": "se6", "source": "s-ogc-api", "target": "shared-core", "label": "Queries QgsProject layers", "kind": "uses", "views": ["all", "qgis-server"] },
+    { "id": "se7", "source": "d3-scene", "target": "d3-chunks", "label": "Updates visible chunks on camera move", "kind": "calls", "views": ["all", "qgis-3d"] },
+    { "id": "se8", "source": "d3-scene", "target": "d3-framegraph", "label": "Configures GPU passes", "kind": "uses", "views": ["all", "qgis-3d"] },
+    { "id": "se9", "source": "d3-chunks", "target": "shared-core", "label": "Reads DEM, vectors, point clouds, 3D tiles", "kind": "uses", "views": ["all", "qgis-3d"] }
+  ]
+}

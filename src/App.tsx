@@ -11,7 +11,7 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
-import { manifest } from './data/content';
+import { useLanguage } from './contexts/LanguageContext';
 import { LearningPathView } from './components/LearningPathView';
 import { DiagramWorkspace } from './components/diagrams/DiagramWorkspace';
 import { ChapterReaderView } from './components/ChapterReaderView';
@@ -36,17 +36,8 @@ import {
   type StudyProgressState,
 } from './utils/studyProgress';
 
-const NAV_ITEMS: { to: string; label: string; end?: boolean }[] = [
-  { to: ROUTES.home, label: 'Percorso', end: true },
-  { to: ROUTES.diagramsBase, label: 'Diagrammi C4' },
-  { to: ROUTES.chaptersBase, label: 'Capitoli' },
-  { to: ROUTES.explorer, label: 'Esploratore' },
-  { to: ROUTES.review, label: 'Ripasso' },
-  { to: ROUTES.resources, label: 'Risorse' },
-];
-
-const DEFAULT_DIAGRAM_ID = manifest.diagrams[0]?.id ?? 'c4-l1-context';
-const DEFAULT_CHAPTER_ID = manifest.chapters[0]?.id ?? '01-panoramica-repository';
+const DEFAULT_DIAGRAM_ID = 'c4-l1-context';
+const DEFAULT_CHAPTER_ID = '01-panoramica-repository';
 
 function DiagramRouteView() {
   const { diagramId } = useParams<{ diagramId: string }>();
@@ -105,11 +96,22 @@ function ChapterRouteView({
 }
 
 export default function App() {
+  const { lang, setLang, t, content } = useLanguage();
+  const { manifest } = content;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [progress, setProgress] = useState<StudyProgressState>(() => loadStudyProgress());
   const location = useLocation();
   const navigate = useNavigate();
+
+  const navItems: { to: string; label: string; end?: boolean }[] = [
+    { to: ROUTES.home, label: t.nav.home, end: true },
+    { to: ROUTES.diagramsBase, label: t.nav.diagrams },
+    { to: ROUTES.chaptersBase, label: t.nav.chapters },
+    { to: ROUTES.explorer, label: t.nav.explorer },
+    { to: ROUTES.review, label: t.nav.review },
+    { to: ROUTES.resources, label: t.nav.resources },
+  ];
 
   useEffect(() => {
     saveStudyProgress(progress);
@@ -147,7 +149,7 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       {/* Three-Zone Top Bar Contract */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-8 px-4 py-3.5 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-4 sm:gap-8 px-4 py-3.5 sm:px-6 lg:px-8">
           {/* Zone 1: Single-line Brand Wordmark */}
           <Link
             to={ROUTES.home}
@@ -158,10 +160,10 @@ export default function App() {
 
           {/* Zone 2: Clean single-line navigation links */}
           <nav
-            aria-label="Navigazione principale"
+            aria-label={t.nav.mainAria}
             className="hidden md:flex items-center gap-6"
           >
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -189,20 +191,51 @@ export default function App() {
             ))}
           </nav>
 
-          {/* Zone 3: Single Primary Action (+ mobile menu trigger on small screens) */}
+          {/* Zone 3: Language Switcher + Primary Action (+ mobile menu trigger) */}
           <div className="flex items-center gap-2 shrink-0">
+            <div
+              role="group"
+              aria-label={t.nav.langSwitchAria}
+              className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 shrink-0"
+            >
+              <button
+                type="button"
+                aria-pressed={lang === 'it'}
+                onClick={() => setLang('it')}
+                className={`rounded-md px-2 py-1 text-[11px] font-semibold tracking-wide transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                  lang === 'it'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                IT
+              </button>
+              <button
+                type="button"
+                aria-pressed={lang === 'en'}
+                onClick={() => setLang('en')}
+                className={`rounded-md px-2 py-1 text-[11px] font-semibold tracking-wide transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                  lang === 'en'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                EN
+              </button>
+            </div>
+
             <Link
               to={buildDiagramPath('c4-l2-containers')}
-              className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-1"
+              className="rounded-lg bg-emerald-700 px-3.5 sm:px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-1"
             >
-              Apri C4 L2
+              {t.nav.openC4L2}
             </Link>
 
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-expanded={mobileMenuOpen}
-              aria-label={mobileMenuOpen ? 'Chiudi menu' : 'Apri menu navigazione'}
+              aria-label={mobileMenuOpen ? t.nav.closeMenuAria : t.nav.openMenuAria}
               className="md:hidden rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100"
             >
               {mobileMenuOpen ? (
@@ -217,10 +250,10 @@ export default function App() {
         {/* Mobile Nav Drawer */}
         {mobileMenuOpen && (
           <nav
-            aria-label="Navigazione mobile"
+            aria-label={t.nav.mobileAria}
             className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1"
           >
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -321,27 +354,29 @@ export default function App() {
         <div className="mx-auto flex max-w-[1360px] flex-col gap-3 px-4 py-6 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <div className="text-xs leading-relaxed text-slate-600 max-w-3xl">
             <strong className="font-semibold text-slate-900">
-              Nota QEP-408 / AGENTS.md:
+              {t.footer.policyHeading}
             </strong>{' '}
-            QGIS Learn è un progetto personale ed esclusivamente didattico basato su consultazione in sola lettura del repository QGIS ({manifest.project.qgis_version} ·{' '}
-            <code className="font-mono text-slate-700">{manifest.project.qgis_commit}</code>). Non è documentazione ufficiale e nessun contenuto è destinato a contributi AI verso i repository ufficiali QGIS.
+            {t.footer.policyBeforeVersion}
+            {manifest.project.qgis_version} ·{' '}
+            <code className="font-mono text-slate-700">{manifest.project.qgis_commit}</code>
+            {t.footer.policyAfterCommit}
           </div>
 
           <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 shrink-0">
             <Link to={ROUTES.diagramsBase} className="hover:text-slate-900 transition-colors">
-              Diagrammi C4
+              {t.nav.diagrams}
             </Link>
             <Link to={ROUTES.chaptersBase} className="hover:text-slate-900 transition-colors">
-              Capitoli
+              {t.nav.chapters}
             </Link>
             <Link to={ROUTES.explorer} className="hover:text-slate-900 transition-colors">
-              Esploratore
+              {t.nav.explorer}
             </Link>
             <Link to={ROUTES.review} className="hover:text-slate-900 transition-colors">
-              Ripasso
+              {t.nav.review}
             </Link>
             <Link to={ROUTES.resources} className="hover:text-slate-900 transition-colors">
-              Risorse
+              {t.nav.resources}
             </Link>
           </div>
         </div>

@@ -1,0 +1,1030 @@
+{
+  "schema_version": "1.0.0",
+  "project": {
+    "name": "QGIS Learn",
+    "description": "Structured documentation and educational dataset to study the internal architecture of QGIS.",
+    "qgis_version": "4.5.0 Master",
+    "qgis_branch": "master",
+    "qgis_commit": "5efa25dd9fc",
+    "policy_note": "Strictly read-only study of the QGIS repository (in compliance with QEP-408 / AGENTS.md)."
+  },
+  "app_target": {
+    "framework": "React",
+    "language": "TypeScript",
+    "spec_file": "AI_STUDIO_SPEC.md",
+    "types_file": "docs/types.ts",
+    "github_diagram_format": "Mermaid C4",
+    "app_diagram_format": "Structured JSON (C4 Graph & Sequence Flow)",
+    "recommended_renderers": [
+      "@xyflow/react (React Flow) + dagre/elkjs for interactive C4 diagrams",
+      "Custom interactive React stepper for sequence-flow diagrams",
+      "Mermaid fallback with zoom modal for inline Markdown diagrams"
+    ],
+    "required_ux_features": [
+      "Pan & zoom with minimap and Fit-to-View",
+      "C4 drill-down (L1 Context -> L2 Container -> L3 Component) via drill_down_diagram_id",
+      "Side Inspector panel on node/edge click (metrics, QGIS source paths, classes, chapters)",
+      "Architectural view/layer filters (available_views: all, desktop, headless, pyqgis)",
+      "Interactive step-by-step stepper for sequence-flow diagrams with real source_ref"
+    ]
+  },
+  "chapters": [
+    {
+      "id": "01-panoramica-repository",
+      "order": 1,
+      "file": "docs/en/01_panoramica_repository.md",
+      "status": "completed",
+      "title": "QGIS Repository Overview & General Architecture",
+      "subtitle": "Directory structure, technology stack, dependencies, module sizes, and layered architecture",
+      "level": "base",
+      "estimated_minutes": 15,
+      "prerequisites": [],
+      "tags": ["architecture", "cmake", "modules", "dependencies", "overview"],
+      "qgis_paths": [
+        "CMakeLists.txt",
+        "src/CMakeLists.txt",
+        "python/CMakeLists.txt",
+        "src/core/qgsapplication.h",
+        "src/core/qgsmaplayer.h",
+        "src/core/project/qgsproject.h",
+        "src/providers/CMakeLists.txt",
+        "src/server/CMakeLists.txt"
+      ],
+      "key_classes": [
+        "QgsApplication",
+        "QgsProject",
+        "QgsMapLayer",
+        "QgsDataProvider",
+        "QgsMapCanvas"
+      ],
+      "diagram_ids": [
+        "c4-l1-context",
+        "c4-l2-containers"
+      ]
+    },
+    {
+      "id": "02-avvio-e-fondamenti-core",
+      "order": 2,
+      "file": "docs/en/02_avvio_e_fondamenti_core.md",
+      "status": "completed",
+      "title": "Startup Lifecycle, Singletons/Registries & qgis_core Fundamentals",
+      "subtitle": "What happens from main.cpp to the Qt event loop, and how QgsApplication, QgsGui, QgsProject, and the Bridges work",
+      "level": "base",
+      "estimated_minutes": 20,
+      "prerequisites": ["01-panoramica-repository"],
+      "tags": ["core", "lifecycle", "bootstrap", "registry-pattern", "qgsapplication", "qgsproject", "qgisapp", "qgsgui"],
+      "qgis_paths": [
+        "src/app/main.cpp",
+        "src/app/qgisapp.cpp",
+        "src/core/qgsapplication.h",
+        "src/core/qgsapplication.cpp",
+        "src/core/project/qgsproject.h",
+        "src/core/project/qgsproject.cpp",
+        "src/gui/qgsgui.h"
+      ],
+      "key_classes": [
+        "QgsApplication",
+        "QgsApplication::ApplicationMembers",
+        "QgsUserProfileManager",
+        "QgisApp",
+        "QgsGui",
+        "QgsProject",
+        "QgsMapLayerStore",
+        "QgsLayerTree",
+        "QgsLayerTreeRegistryBridge",
+        "QgsLayerTreeMapCanvasBridge",
+        "QgsProviderRegistry",
+        "QgsPluginRegistry"
+      ],
+      "diagram_ids": [
+        "c4-l3-bootstrap-sequence",
+        "c4-l3-core-bridges"
+      ]
+    },
+    {
+      "id": "03-data-providers-e-modello-dati",
+      "order": 3,
+      "file": "docs/en/03_data_providers_e_modello_dati.md",
+      "status": "completed",
+      "title": "Data Providers, QgsMapLayer, Features & Geometries",
+      "subtitle": "Provider discovery, QgsVectorLayer & EditBuffer, thread-safe iteration, QgsFeature, QgsGeometry/GEOS, and QgsRasterPipe",
+      "level": "intermedio",
+      "estimated_minutes": 25,
+      "prerequisites": ["02-avvio-e-fondamenti-core"],
+      "tags": ["providers", "vector", "raster", "geometry", "geos", "feature-iterator", "edit-buffer", "copy-on-write"],
+      "qgis_paths": [
+        "src/core/providers/qgsproviderregistry.cpp",
+        "src/core/providers/qgsdataprovider.h",
+        "src/core/qgsmaplayer.h",
+        "src/core/vector/qgsvectorlayer.h",
+        "src/core/qgsfeature.h",
+        "src/core/qgsfeatureiterator.h",
+        "src/core/geometry/qgsgeometry.h",
+        "src/core/raster/qgsrasterlayer.h"
+      ],
+      "key_classes": [
+        "QgsProviderRegistry",
+        "QgsDataProvider",
+        "QgsVectorLayer",
+        "QgsVectorLayerEditBuffer",
+        "QgsFeatureIterator",
+        "QgsFeature",
+        "QgsGeometry",
+        "QgsGeos",
+        "QgsDistanceArea",
+        "QgsRasterLayer",
+        "QgsRasterPipe"
+      ],
+      "diagram_ids": [
+        "c4-l3-data-model-providers"
+      ]
+    },
+    {
+      "id": "04-rendering-2d-e-mapcanvas",
+      "order": 4,
+      "file": "docs/en/04_rendering_2d_e_mapcanvas.md",
+      "status": "completed",
+      "title": "2D Rendering Pipeline, Symbology, PAL & QgsMapCanvas",
+      "subtitle": "Asynchronous multi-threaded rendering with QgsMapRendererParallelJob, QgsMapLayerRenderer, Symbology, PAL labeling, and QgsMapCanvas interaction",
+      "level": "intermedio",
+      "estimated_minutes": 25,
+      "prerequisites": ["03-data-providers-e-modello-dati"],
+      "tags": ["rendering", "mapcanvas", "symbology", "pal", "labeling", "qtconcurrent", "multithreading", "maptools"],
+      "qgis_paths": [
+        "src/core/maprenderer/qgsmaprendererjob.h",
+        "src/core/maprenderer/qgsmaprendererparalleljob.cpp",
+        "src/core/qgsmaplayerrenderer.h",
+        "src/core/symbology/qgsrenderer.h",
+        "src/core/labeling/qgslabelingengine.h",
+        "src/gui/qgsmapcanvas.h",
+        "src/gui/qgsmapcanvas.cpp"
+      ],
+      "key_classes": [
+        "QgsMapCanvas",
+        "QgsMapSettings",
+        "QgsMapRendererJob",
+        "QgsMapRendererParallelJob",
+        "QgsMapRendererCache",
+        "QgsMapLayerRenderer",
+        "QgsRenderContext",
+        "QgsFeatureRenderer",
+        "QgsSymbol",
+        "QgsLabelingEngine",
+        "QgsMapTool"
+      ],
+      "diagram_ids": [
+        "c4-l3-rendering-2d",
+        "c4-l3-rendering-sequence"
+      ]
+    },
+    {
+      "id": "05-bindings-pyqgis-e-plugin",
+      "order": 5,
+      "file": "docs/en/05_bindings_pyqgis_e_plugin.md",
+      "status": "completed",
+      "title": "Python Bindings (SIP/PyQt6), src/python & Plugin Architecture",
+      "subtitle": "From C++ headers to PyQGIS via sipify.py and SIP 6, embedded Python in src/python, QgisInterface (iface), and C++/Python plugin lifecycles",
+      "level": "intermedio",
+      "estimated_minutes": 25,
+      "prerequisites": ["02-avvio-e-fondamenti-core"],
+      "tags": ["pyqgis", "sip", "pyqt6", "sipify", "plugins", "iface", "embedded-python"],
+      "qgis_paths": [
+        "python/CMakeLists.txt",
+        "scripts/sipify.py",
+        "src/python/qgispython.cpp",
+        "src/python/qgspythonutilsimpl.cpp",
+        "src/gui/qgisinterface.h",
+        "src/app/qgspluginregistry.h",
+        "python/utils.py"
+      ],
+      "key_classes": [
+        "QgsPythonUtils",
+        "QgsPythonUtilsImpl",
+        "QgisInterface",
+        "QgsPluginRegistry"
+      ],
+      "diagram_ids": [
+        "c4-l3-pyqgis-plugins"
+      ]
+    },
+    {
+      "id": "06-analysis-processing-e-cli",
+      "order": 6,
+      "file": "docs/en/06_analysis_processing_e_cli.md",
+      "status": "completed",
+      "title": "qgis_analysis, Processing Framework & qgis_process CLI",
+      "subtitle": "QgsProcessingRegistry, 315 native C++ algorithms, .model3 models, Python/GDAL/GRASS/PDAL providers, and headless execution via qgis_process",
+      "level": "intermedio",
+      "estimated_minutes": 25,
+      "prerequisites": ["03-data-providers-e-modello-dati"],
+      "tags": ["analysis", "processing", "qgis_process", "cli", "headless", "native-algorithms", "models", "pdal"],
+      "qgis_paths": [
+        "src/core/processing/qgsprocessingregistry.h",
+        "src/core/processing/qgsprocessingalgorithm.h",
+        "src/analysis/CMakeLists.txt",
+        "src/analysis/processing/qgsnativealgorithms.h",
+        "src/process/main.cpp",
+        "src/process/qgsprocess.cpp",
+        "python/plugins/processing/"
+      ],
+      "key_classes": [
+        "QgsProcessingRegistry",
+        "QgsProcessingProvider",
+        "QgsProcessingAlgorithm",
+        "QgsProcessingModelAlgorithm",
+        "QgsNativeAlgorithms",
+        "QgsProcessingExec"
+      ],
+      "diagram_ids": [
+        "c4-l3-processing-analysis"
+      ]
+    },
+    {
+      "id": "07-qgis-3d-e-server",
+      "order": 7,
+      "file": "docs/en/07_qgis_3d_e_server.md",
+      "status": "completed",
+      "title": "QGIS 3D (Qt3D) & QGIS Server (FastCGI / OGC)",
+      "subtitle": "Qt3D ECS scene, asynchronous QgsChunkedEntity quadtree, multi-pass Framegraph, and QGIS Server headless FastCGI / OGC API architecture",
+      "level": "avanzato",
+      "estimated_minutes": 25,
+      "prerequisites": ["04-rendering-2d-e-mapcanvas"],
+      "tags": ["3d", "qt3d", "chunks", "framegraph", "server", "fastcgi", "ogc-api", "wms", "wfs"],
+      "qgis_paths": [
+        "src/3d/qgs3dmapscene.h",
+        "src/3d/chunks/qgschunkedentity.h",
+        "src/3d/framegraph/",
+        "src/server/CMakeLists.txt",
+        "src/server/qgsserver.h",
+        "src/server/qgsserverapi.h",
+        "src/server/services/CMakeLists.txt"
+      ],
+      "key_classes": [
+        "Qgs3DMapScene",
+        "QgsChunkedEntity",
+        "QgsFrameGraph",
+        "QgsServer",
+        "QgsServiceRegistry",
+        "QgsServerApi",
+        "QgsConfigCache",
+        "QgsAccessControlFilter"
+      ],
+      "diagram_ids": [
+        "c4-l3-3d-and-server"
+      ]
+    },
+    {
+      "id": "08-build-cmake-vcpkg-e-test",
+      "order": 8,
+      "file": "docs/en/08_build_cmake_vcpkg_e_test.md",
+      "status": "completed",
+      "title": "Build System (CMake, vcpkg) & Test Suite (CTest)",
+      "subtitle": "CMake options, vcpkg SDK/local dependencies, running from build dir (qgisbuildpath.txt), 1,185 C++/Python tests, QgsRenderChecker, and pre-commit",
+      "level": "intermedio",
+      "estimated_minutes": 25,
+      "prerequisites": ["01-panoramica-repository"],
+      "tags": ["cmake", "vcpkg", "build", "ctest", "testing", "qgstest", "renderchecker", "pre-commit", "ci"],
+      "qgis_paths": [
+        "CMakeLists.txt",
+        "INSTALL.md",
+        "vcpkg/vcpkg.json",
+        "tests/CMakeLists.txt",
+        "src/test/qgstest.h",
+        ".pre-commit-config.yaml",
+        "tests/code_layout/"
+      ],
+      "key_classes": [
+        "QgsTest",
+        "QgsRenderChecker"
+      ],
+      "diagram_ids": [
+        "c4-l3-build-and-testing"
+      ]
+    }
+  ],
+  "diagrams": [
+    {
+      "id": "c4-l1-context",
+      "title": "QGIS — C4 Level 1: System Context",
+      "c4_level": "L1-Context",
+      "kind": "c4-graph",
+      "file": "docs/en/diagrams/c4_l1_context.json",
+      "chapter_ids": ["01-panoramica-repository"],
+      "parent_diagram_id": null,
+      "summary": "Actors, the QGIS 4.5 platform, and external geospatial data sources and web services."
+    },
+    {
+      "id": "c4-l2-containers",
+      "title": "QGIS — C4 Level 2: Containers (Libraries, Executables & Bindings)",
+      "c4_level": "L2-Container",
+      "kind": "c4-graph",
+      "file": "docs/en/diagrams/c4_l2_containers.json",
+      "chapter_ids": ["01-panoramica-repository", "02-avvio-e-fondamenti-core"],
+      "parent_diagram_id": "c4-l1-context",
+      "summary": "Layered separation between application hosts, Python/SIP bindings, UI libraries, analysis/providers, and qgis_core."
+    },
+    {
+      "id": "c4-l3-core-bridges",
+      "title": "QGIS — C4 Level 3: Core Components, Registries & the Two-Bridge Chain",
+      "c4_level": "L3-Component",
+      "kind": "c4-graph",
+      "file": "docs/en/diagrams/c4_l3_core_bridges.json",
+      "chapter_ids": ["02-avvio-e-fondamenti-core"],
+      "parent_diagram_id": "c4-l2-containers",
+      "summary": "Internal architecture of ApplicationMembers, QgsGui, QgsProject, QgsMapLayerStore, QgsLayerTree, and the two Bridges to QgsMapCanvas."
+    },
+    {
+      "id": "c4-l3-bootstrap-sequence",
+      "title": "QGIS Desktop Lifecycle — Step-by-Step Sequence",
+      "c4_level": "L3-Component",
+      "kind": "sequence-flow",
+      "file": "docs/en/diagrams/c4_l3_bootstrap_sequence.json",
+      "chapter_ids": ["02-avvio-e-fondamenti-core"],
+      "parent_diagram_id": "c4-l2-containers",
+      "summary": "Interactive 11-step sequence from main.cpp through the Qt event loop to exitQgis()."
+    },
+    {
+      "id": "c4-l3-data-model-providers",
+      "title": "QGIS — C4 Level 3: Data Providers, Data Model & Geometries",
+      "c4_level": "L3-Component",
+      "kind": "c4-graph",
+      "file": "docs/en/diagrams/c4_l3_data_model_providers.json",
+      "chapter_ids": ["03-data-providers-e-modello-dati"],
+      "parent_diagram_id": "c4-l2-containers",
+      "summary": "Discovery via QgsProviderRegistry, QgsVectorLayer & EditBuffer, QgsFeatureIterator, QgsGeometry/GEOS, and QgsRasterPipe."
+    },
+    {
+      "id": "c4-l3-rendering-2d",
+      "title": "QGIS — C4 Level 3: 2D Rendering Pipeline, Symbology, PAL & Canvas",
+      "c4_level": "L3-Component",
+      "kind": "c4-graph",
+      "file": "docs/en/diagrams/c4_l3_rendering_2d.json",
+      "chapter_ids": ["04-rendering-2d-e-mapcanvas"],
+      "parent_diagram_id": "c4-l2-containers",
+      "summary": "Parallel rendering via QtConcurrent, lock-free QgsMapLayerRenderer snapshots, Symbology, PAL labeling, and QgsMapCanvas."
+    },
+    {
+      "id": "c4-l3-rendering-sequence",
+      "title": "Parallel 2D Rendering Pipeline — Step-by-Step Sequence",
+      "c4_level": "L3-Component",
+      "kind": "sequence-flow",
+      "file": "docs/en/diagrams/c4_l3_rendering_sequence.json",
+      "chapter_ids": ["04-rendering-2d-e-mapcanvas"],
+      "parent_diagram_id": "c4-l3-rendering-2d",
+      "summary": "8-step sequence from GUI-thread preparation to parallel worker rendering, PAL labeling, and final compositing."
+    },
+    {
+      "id": "c4-l3-pyqgis-plugins",
+      "title": "QGIS — C4 Level 3: PyQGIS Bindings (SIP/PyQt6) & Plugin Architecture",
+      "c4_level": "L3-Component",
+      "kind": "c4-graph",
+      "file": "docs/en/diagrams/c4_l3_pyqgis_plugins.json",
+      "chapter_ids": ["05-bindings-pyqgis-e-plugin"],
+      "parent_diagram_id": "c4-l2-containers",
+      "summary": "Pipeline sipify.py -> SIP 6 -> qgis._* modules, embedded qgispython bridge, QgisInterface (iface), and plugin lifecycle."
+    },
+    {
+      "id": "c4-l3-processing-analysis",
+      "title": "QGIS — C4 Level 3: Processing Framework, qgis_analysis & qgis_process",
+      "c4_level": "L3-Component",
+      "kind": "c4-graph",
+      "file": "docs/en/diagrams/c4_l3_processing_analysis.json",
+      "chapter_ids": ["06-analysis-processing-e-cli"],
+      "parent_diagram_id": "c4-l2-containers",
+      "summary": "QgsProcessingRegistry, 315 native C++ algorithms, analytical engines, .model3 models, Python providers, and headless CLI."
+    },
+    {
+      "id": "c4-l3-3d-and-server",
+      "title": "QGIS — C4 Level 3: QGIS 3D (Qt3D) & QGIS Server (FastCGI / OGC)",
+      "c4_level": "L3-Component",
+      "kind": "c4-graph",
+      "file": "docs/en/diagrams/c4_l3_3d_and_server.json",
+      "chapter_ids": ["07-qgis-3d-e-server"],
+      "parent_diagram_id": "c4-l2-containers",
+      "summary": "Qt3D ECS scene, QgsChunkedEntity LOD quadtree, multi-pass Framegraph, and QgsServer FastCGI/OGC pipeline."
+    },
+    {
+      "id": "c4-l3-build-and-testing",
+      "title": "QGIS — C4 Level 3: Build System (CMake / vcpkg) & Test Suite (CTest)",
+      "c4_level": "L3-Component",
+      "kind": "c4-graph",
+      "file": "docs/en/diagrams/c4_l3_build_and_testing.json",
+      "chapter_ids": ["08-build-cmake-vcpkg-e-test"],
+      "parent_diagram_id": "c4-l2-containers",
+      "summary": "vcpkg/system dependencies, CMake/Flex/Bison/SIP build pipeline, build dir execution, 1,185 C++/Python tests, QgsRenderChecker, and pre-commit."
+    }
+  ],
+  "planned_chapters": [],
+  "modules": [
+    {
+      "id": "qgis_core",
+      "path": "src/core",
+      "layer": "core",
+      "kind": "library",
+      "cpp_header_files": 2162,
+      "ui_files": 0,
+      "summary": "Headless heart of QGIS: data model, 9 layer types, geometries, CRS, projects, expressions, symbology, rendering, built-in providers, and ~45 registries.",
+      "depends_on": []
+    },
+    {
+      "id": "qgis_analysis",
+      "path": "src/analysis",
+      "layer": "domain",
+      "kind": "library",
+      "cpp_header_files": 862,
+      "ui_files": 0,
+      "summary": "Native C++ Processing algorithms, spatial interpolation, network analysis, georeferencing, and raster calculator.",
+      "depends_on": ["qgis_core"]
+    },
+    {
+      "id": "providers",
+      "path": "src/providers",
+      "layer": "domain",
+      "kind": "plugins",
+      "cpp_header_files": 442,
+      "ui_files": 3,
+      "summary": "Dynamic data providers loaded at runtime by QgsProviderRegistry (PostGIS, SpatiaLite, WMS/WFS/WCS, MSSQL, Oracle, PDAL, MDAL, GRASS, etc.).",
+      "depends_on": ["qgis_core"]
+    },
+    {
+      "id": "auth",
+      "path": "src/auth",
+      "layer": "domain",
+      "kind": "plugins",
+      "cpp_header_files": 44,
+      "ui_files": 10,
+      "summary": "Pluggable authentication methods (Basic, OAuth2, PKI, AWS S3, Esri Token, API Header, etc.).",
+      "depends_on": ["qgis_core"]
+    },
+    {
+      "id": "qgis_gui",
+      "path": "src/gui",
+      "layer": "ui",
+      "kind": "library",
+      "cpp_header_files": 1643,
+      "ui_files": 563,
+      "summary": "Reusable GUI library: QgsMapCanvas, attribute editor widgets, map tools, dialogs, and QgsGui registries (backed by .ui files in src/ui).",
+      "depends_on": ["qgis_core"]
+    },
+    {
+      "id": "qgis_3d",
+      "path": "src/3d",
+      "layer": "ui",
+      "kind": "library",
+      "cpp_header_files": 311,
+      "ui_files": 0,
+      "summary": "3D visualization engine built on Qt3D (terrains, chunked LOD streaming, shaders, lights, materials, and 3D symbols).",
+      "depends_on": ["qgis_core"]
+    },
+    {
+      "id": "qgis_quick",
+      "path": "src/quickgui",
+      "layer": "ui",
+      "kind": "library",
+      "cpp_header_files": 16,
+      "ui_files": 0,
+      "summary": "QtQuick/QML components for embedding QGIS maps inside QML and mobile applications.",
+      "depends_on": ["qgis_core"]
+    },
+    {
+      "id": "qgis_python",
+      "path": "src/python",
+      "layer": "bridge",
+      "kind": "library",
+      "cpp_header_files": 4,
+      "ui_files": 0,
+      "summary": "C++ bridge that initializes and drives the embedded CPython interpreter inside QGIS Desktop and Server.",
+      "depends_on": ["qgis_core"]
+    },
+    {
+      "id": "pyqgis_bindings",
+      "path": "python/PyQt6",
+      "layer": "bridge",
+      "kind": "bindings",
+      "py_files": 1486,
+      "sip_files": 1565,
+      "summary": "SIP definitions and PyQt6 wrappers exposing C++ APIs as Python modules qgis.core, qgis.gui, qgis.analysis, qgis.3d, and qgis.server.",
+      "depends_on": ["qgis_core", "qgis_gui", "qgis_analysis", "qgis_3d", "qgis_server"]
+    },
+    {
+      "id": "qgis_app",
+      "path": "src/app",
+      "layer": "application",
+      "kind": "executable",
+      "cpp_header_files": 677,
+      "ui_files": 0,
+      "summary": "QGIS Desktop application (main.cpp, QgisApp, menus, toolbars, dock widgets, and plugin manager).",
+      "depends_on": ["qgis_core", "qgis_gui", "qgis_analysis", "qgis_3d", "qgis_python"]
+    },
+    {
+      "id": "qgis_server",
+      "path": "src/server",
+      "layer": "application",
+      "kind": "library_and_executable",
+      "cpp_header_files": 179,
+      "ui_files": 0,
+      "summary": "Headless FastCGI map server exposing OGC services (WMS, WMTS, WFS, WFS3/OGC API, WCS, and landing page).",
+      "depends_on": ["qgis_core", "qgis_analysis", "qgis_python"]
+    },
+    {
+      "id": "qgis_process",
+      "path": "src/process",
+      "layer": "application",
+      "kind": "executable",
+      "cpp_header_files": 3,
+      "ui_files": 0,
+      "summary": "Headless CLI tool for running Processing algorithms and models directly from the command line.",
+      "depends_on": ["qgis_core", "qgis_analysis", "qgis_python"]
+    }
+  ],
+  "classes": [
+    {
+      "name": "QgsApplication",
+      "module": "qgis_core",
+      "header": "src/core/qgsapplication.h",
+      "role": "Subclass of QApplication; manages portable paths, user profiles, the init()/initQgis()/exitQgis() lifecycle, and owns ~45 core registries via ApplicationMembers.",
+      "chapters": ["01-panoramica-repository", "02-avvio-e-fondamenti-core"],
+      "related": ["QgsApplication::ApplicationMembers", "QgsProviderRegistry", "QgsProject", "QgsGui"]
+    },
+    {
+      "name": "QgsGui",
+      "module": "qgis_gui",
+      "header": "src/gui/qgsgui.h",
+      "role": "UI-side counterpart singleton to QgsApplication: owns ~25 graphical registries (editor widgets, provider GUI, map layer actions, shortcuts, QgsNative).",
+      "chapters": ["02-avvio-e-fondamenti-core"],
+      "related": ["QgsApplication", "QgisApp"]
+    },
+    {
+      "name": "QgisApp",
+      "module": "qgis_app",
+      "header": "src/app/qgisapp.h",
+      "role": "Main window (QMainWindow) of QGIS Desktop; invokes initQgis(), builds QgsMapCanvas, QgsLayerTreeView, bridges, Python support, and plugins, and calls exitQgis() in its destructor.",
+      "chapters": ["01-panoramica-repository", "02-avvio-e-fondamenti-core"],
+      "related": ["QgsApplication", "QgsMapCanvas", "QgsLayerTreeMapCanvasBridge", "QgsPluginRegistry"]
+    },
+    {
+      "name": "QgsProject",
+      "module": "qgis_core",
+      "header": "src/core/project/qgsproject.h",
+      "role": "Encapsulates persistent and runtime state of a QGIS project (.qgs/.qgz): layer store, layer tree, print layouts, relations, CRS, settings, and auxiliary storage. Usable as singleton or standalone.",
+      "chapters": ["01-panoramica-repository", "02-avvio-e-fondamenti-core"],
+      "related": ["QgsMapLayerStore", "QgsLayerTree", "QgsLayerTreeRegistryBridge", "QgsMapLayer"]
+    },
+    {
+      "name": "QgsMapLayer",
+      "module": "qgis_core",
+      "header": "src/core/qgsmaplayer.h",
+      "role": "Polymorphic base class for all 9 layer types in QGIS 4.5 (Vector, Raster, Mesh, VectorTile, PointCloud, TiledScene, Annotation, Group, and Plugin).",
+      "chapters": ["01-panoramica-repository"],
+      "related": ["QgsProject", "QgsMapLayerStore", "QgsDataProvider"]
+    },
+    {
+      "name": "QgsMapLayerStore",
+      "module": "qgis_core",
+      "header": "src/core/qgsmaplayerstore.h",
+      "role": "Flat container owning the QgsMapLayer* instances of a project, emitting Qt signals whenever layers are added or removed.",
+      "chapters": ["02-avvio-e-fondamenti-core"],
+      "related": ["QgsProject", "QgsLayerTreeRegistryBridge"]
+    },
+    {
+      "name": "QgsLayerTreeRegistryBridge",
+      "module": "qgis_core",
+      "header": "src/core/layertree/qgslayertreeregistrybridge.h",
+      "role": "Core bridge synchronizing QgsMapLayerStore with the hierarchical QgsLayerTree inside QgsProject.",
+      "chapters": ["02-avvio-e-fondamenti-core"],
+      "related": ["QgsMapLayerStore", "QgsLayerTree", "QgsProject"]
+    },
+    {
+      "name": "QgsLayerTreeMapCanvasBridge",
+      "module": "qgis_gui",
+      "header": "src/gui/layertree/qgslayertreemapcanvasbridge.h",
+      "role": "GUI bridge synchronizing layer visibility, z-order, and CRS from QgsLayerTree to a QgsMapCanvas.",
+      "chapters": ["02-avvio-e-fondamenti-core"],
+      "related": ["QgsLayerTree", "QgsMapCanvas", "QgisApp"]
+    },
+    {
+      "name": "QgsMapCanvas",
+      "module": "qgis_gui",
+      "header": "src/gui/qgsmapcanvas.h",
+      "role": "Primary 2D map viewport widget built on QGraphicsView; manages map extent, destination CRS, map tools, and async rendering jobs.",
+      "chapters": ["01-panoramica-repository", "02-avvio-e-fondamenti-core"],
+      "related": ["QgsLayerTreeMapCanvasBridge", "QgisApp"]
+    },
+    {
+      "name": "QgsProviderRegistry",
+      "module": "qgis_core",
+      "header": "src/core/providers/qgsproviderregistry.h",
+      "role": "Singleton registry that discovers, loads, and instantiates Data Providers (both built-in and dynamic QLibrary plugins).",
+      "chapters": ["01-panoramica-repository", "02-avvio-e-fondamenti-core", "03-data-providers-e-modello-dati"],
+      "related": ["QgsApplication", "QgsDataProvider"]
+    },
+    {
+      "name": "QgsDataProvider",
+      "module": "qgis_core",
+      "header": "src/core/providers/qgsdataprovider.h",
+      "role": "Abstract base class for all data access drivers (Vector, Raster, Mesh, PointCloud, VectorTile, TiledScene); handles CRS, extent, and URI with authcfg protection.",
+      "chapters": ["01-panoramica-repository", "03-data-providers-e-modello-dati"],
+      "related": ["QgsProviderRegistry", "QgsVectorLayer", "QgsRasterLayer"]
+    },
+    {
+      "name": "QgsVectorLayer",
+      "module": "qgis_core",
+      "header": "src/core/vector/qgsvectorlayer.h",
+      "role": "Vector layer wrapping a QgsVectorDataProvider; manages symbology, selections, joins, and transactional editing via QgsVectorLayerEditBuffer.",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsMapLayer", "QgsDataProvider", "QgsVectorLayerEditBuffer", "QgsFeatureIterator"]
+    },
+    {
+      "name": "QgsVectorLayerEditBuffer",
+      "module": "qgis_core",
+      "header": "src/core/vector/qgsvectorlayereditbuffer.h",
+      "role": "In-memory transactional buffer isolating vector edits between startEditing() and commitChanges()/rollBack().",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsVectorLayer", "QgsDataProvider"]
+    },
+    {
+      "name": "QgsFeatureIterator",
+      "module": "qgis_core",
+      "header": "src/core/qgsfeatureiterator.h",
+      "role": "Feature iterator over a data source filtered by QgsFeatureRequest, supporting provider-side SQL expression pushdown and cancellation via QgsFeedback.",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsVectorLayer", "QgsFeature"]
+    },
+    {
+      "name": "QgsFeature",
+      "module": "qgis_core",
+      "header": "src/core/qgsfeature.h",
+      "role": "Single Copy-on-Write spatial record combining a 64-bit ID, QgsFields schema, QgsAttributes array, and QgsGeometry.",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsFeatureIterator", "QgsGeometry"]
+    },
+    {
+      "name": "QgsGeometry",
+      "module": "qgis_core",
+      "header": "src/core/geometry/qgsgeometry.h",
+      "role": "Strictly planar Copy-on-Write container around QgsAbstractGeometry (Point, Curve, Polygon, Multi, Z/M); delegates topological operations to QgsGeos.",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsFeature", "QgsGeos", "QgsDistanceArea"]
+    },
+    {
+      "name": "QgsGeos",
+      "module": "qgis_core",
+      "header": "src/core/geometry/qgsgeos.h",
+      "role": "Geometric engine interfacing the GEOS library for buffers, intersections, unions, topology validation, and coverage cleaning.",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsGeometry"]
+    },
+    {
+      "name": "QgsDistanceArea",
+      "module": "qgis_core",
+      "header": "src/core/qgsdistancearea.h",
+      "role": "Ellipsoidal geodesic calculator for real-world distances and areas (unlike QgsGeometry, which is strictly Cartesian/planar).",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsGeometry"]
+    },
+    {
+      "name": "QgsRasterLayer",
+      "module": "qgis_core",
+      "header": "src/core/raster/qgsrasterlayer.h",
+      "role": "Raster layer backed by a QgsRasterDataProvider and a modular QgsRasterPipe filter chain.",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsMapLayer", "QgsDataProvider", "QgsRasterPipe"]
+    },
+    {
+      "name": "QgsRasterPipe",
+      "module": "qgis_core",
+      "header": "src/core/raster/qgsrasterpipe.h",
+      "role": "Ordered, cloneable chain of QgsRasterInterface stages (Provider -> Nuller -> Projector -> Renderer -> Filters) for pixel block processing.",
+      "chapters": ["03-data-providers-e-modello-dati"],
+      "related": ["QgsRasterLayer"]
+    },
+    {
+      "name": "QgsMapSettings",
+      "module": "qgis_core",
+      "header": "src/core/qgsmapsettings.h",
+      "role": "Immutable snapshot configuration for a map render: extent, outputSize, DPI, destinationCrs, visible layers, expressionContext, and flags.",
+      "chapters": ["04-rendering-2d-e-mapcanvas"],
+      "related": ["QgsMapCanvas", "QgsMapRendererParallelJob"]
+    },
+    {
+      "name": "QgsMapRendererParallelJob",
+      "module": "qgis_core",
+      "header": "src/core/maprenderer/qgsmaprendererparalleljob.h",
+      "role": "Async job rendering each layer in parallel on QThreadPool (QtConcurrent::map), executing PAL labeling, and compositing the final map image.",
+      "chapters": ["04-rendering-2d-e-mapcanvas"],
+      "related": ["QgsMapCanvas", "QgsMapSettings", "QgsMapLayerRenderer", "QgsMapRendererCache", "QgsLabelingEngine"]
+    },
+    {
+      "name": "QgsMapLayerRenderer",
+      "module": "qgis_core",
+      "header": "src/core/qgsmaplayerrenderer.h",
+      "role": "Isolated, thread-safe layer snapshot created on the GUI thread via createMapRenderer() and executed on worker threads via render().",
+      "chapters": ["04-rendering-2d-e-mapcanvas"],
+      "related": ["QgsMapRendererParallelJob", "QgsFeatureRenderer"]
+    },
+    {
+      "name": "QgsFeatureRenderer",
+      "module": "qgis_core",
+      "header": "src/core/symbology/qgsrenderer.h",
+      "role": "Base class for 2D vector renderers (Single, Categorized, Graduated, RuleBased, Heatmap, PointCluster, 2.5D) mapping features to QgsSymbol.",
+      "chapters": ["04-rendering-2d-e-mapcanvas"],
+      "related": ["QgsMapLayerRenderer", "QgsSymbol"]
+    },
+    {
+      "name": "QgsLabelingEngine",
+      "module": "qgis_core",
+      "header": "src/core/labeling/qgslabelingengine.h",
+      "role": "Global labeling engine integrating PAL to resolve cross-layer label collisions and render backgrounds, callouts, and text.",
+      "chapters": ["04-rendering-2d-e-mapcanvas"],
+      "related": ["QgsMapRendererParallelJob"]
+    },
+    {
+      "name": "QgsMapTool",
+      "module": "qgis_gui",
+      "header": "src/gui/maptools/qgsmaptool.h",
+      "role": "Base class for interactive QgsMapCanvas tools (Pan, Zoom, Identify, Digitizing, VertexTool) with QgsRubberBand overlays.",
+      "chapters": ["04-rendering-2d-e-mapcanvas"],
+      "related": ["QgsMapCanvas"]
+    },
+    {
+      "name": "QgisInterface",
+      "module": "qgis_gui",
+      "header": "src/gui/qgisinterface.h",
+      "role": "Abstract public contract exposed to plugins as the global iface object; implemented by QgisAppInterface inside src/app.",
+      "chapters": ["05-bindings-pyqgis-e-plugin"],
+      "related": ["QgisApp", "QgsPluginRegistry"]
+    },
+    {
+      "name": "QgsPluginRegistry",
+      "module": "qgis_app",
+      "header": "src/app/qgspluginregistry.h",
+      "role": "Manages loading, version compatibility checks, and unloading of both C++ plugins (QLibrary) and Python plugins (via QgsPythonUtils).",
+      "chapters": ["02-avvio-e-fondamenti-core", "05-bindings-pyqgis-e-plugin"],
+      "related": ["QgisInterface", "QgsPythonUtilsImpl"]
+    },
+    {
+      "name": "QgsPythonUtilsImpl",
+      "module": "qgis_python",
+      "header": "src/python/qgspythonutilsimpl.h",
+      "role": "C++/CPython bridge implementation dynamically loaded from libqgispython; manages the GIL, PYQGIS_STARTUP, and calls into qgis.utils.",
+      "chapters": ["05-bindings-pyqgis-e-plugin"],
+      "related": ["QgsPluginRegistry", "QgisApp"]
+    },
+    {
+      "name": "QgsProcessingRegistry",
+      "module": "qgis_core",
+      "header": "src/core/processing/qgsprocessingregistry.h",
+      "role": "Singleton registry (QgsApplication::processingRegistry()) holding all Processing providers, algorithms, parameter types, and outputs.",
+      "chapters": ["06-analysis-processing-e-cli"],
+      "related": ["QgsApplication", "QgsProcessingAlgorithm", "QgsNativeAlgorithms"]
+    },
+    {
+      "name": "QgsProcessingAlgorithm",
+      "module": "qgis_core",
+      "header": "src/core/processing/qgsprocessingalgorithm.h",
+      "role": "Abstract base class for Processing algorithms (non-copyable prototype instantiated via create()), subclassed by FeatureBased and ModelAlgorithm.",
+      "chapters": ["06-analysis-processing-e-cli"],
+      "related": ["QgsProcessingRegistry", "QgsNativeAlgorithms"]
+    },
+    {
+      "name": "QgsNativeAlgorithms",
+      "module": "qgis_analysis",
+      "header": "src/analysis/processing/qgsnativealgorithms.h",
+      "role": "C++ provider registering the 315 native algorithms (native:*) compiled directly into qgis_analysis.",
+      "chapters": ["06-analysis-processing-e-cli"],
+      "related": ["QgsProcessingRegistry", "QgsProcessingAlgorithm"]
+    },
+    {
+      "name": "QgsProcessingExec",
+      "module": "qgis_process",
+      "header": "src/process/qgsprocess.h",
+      "role": "Orchestrator of the headless qgis_process CLI: registers C++/Python providers and runs algorithms with ConsoleFeedback (text or --json).",
+      "chapters": ["06-analysis-processing-e-cli"],
+      "related": ["QgsProcessingRegistry", "QgsNativeAlgorithms"]
+    },
+    {
+      "name": "Qgs3DMapScene",
+      "module": "qgis_3d",
+      "header": "src/3d/qgs3dmapscene.h",
+      "role": "Root Qt3D scene entity coordinating CameraController, QgsTerrainEntity / QgsGlobeEntity, Skybox, lights, and chunked entities.",
+      "chapters": ["07-qgis-3d-e-server"],
+      "related": ["QgsChunkedEntity", "QgsFrameGraph"]
+    },
+    {
+      "name": "QgsChunkedEntity",
+      "module": "qgis_3d",
+      "header": "src/3d/chunks/qgschunkedentity.h",
+      "role": "Hierarchical quadtree/LOD streaming engine on Qt3D using async QFuture jobs, primitive budgets, and rayIntersection() for 3D identify.",
+      "chapters": ["07-qgis-3d-e-server"],
+      "related": ["Qgs3DMapScene"]
+    },
+    {
+      "name": "QgsFrameGraph",
+      "module": "qgis_3d",
+      "header": "src/3d/framegraph/qgsframegraph.h",
+      "role": "Multi-pass GPU rendering pipeline in QGIS 3D: Forward, Shadow, Depth, SSAO, Bloom, Highlights, and PostProcessing passes.",
+      "chapters": ["07-qgis-3d-e-server"],
+      "related": ["Qgs3DMapScene"]
+    },
+    {
+      "name": "QgsServer",
+      "module": "qgis_server",
+      "header": "src/server/qgsserver.h",
+      "role": "Main entry point of QGIS Server: drives handleRequest() over FastCGI or in-memory buffers, QgsConfigCache, QgsCapabilitiesCache, and QgsServiceRegistry routing.",
+      "chapters": ["07-qgis-3d-e-server"],
+      "related": ["QgsServiceRegistry", "QgsServerApi", "QgsProject"]
+    },
+    {
+      "name": "QgsServerApi",
+      "module": "qgis_server",
+      "header": "src/server/qgsserverapi.h",
+      "role": "Base class for modern RESTful APIs in QGIS Server (wfs3 / OGC API Features, landingpage) routed via rootPath() and accept(url).",
+      "chapters": ["07-qgis-3d-e-server"],
+      "related": ["QgsServer", "QgsServiceRegistry"]
+    },
+    {
+      "name": "QgsTest",
+      "module": "qgis_core",
+      "header": "src/test/qgstest.h",
+      "role": "QGIS QtTest harness providing QGSTEST_MAIN (QTemporaryDir + 96 DPI) and geometric comparison macros QGSCOMPARENEAR*.",
+      "chapters": ["08-build-cmake-vcpkg-e-test"],
+      "related": ["QgsRenderChecker", "QgsApplication"]
+    },
+    {
+      "name": "QgsRenderChecker",
+      "module": "qgis_core",
+      "header": "src/core/qgsrenderchecker.h",
+      "role": "Visual regression testing engine comparing rendered map outputs pixel-by-pixel against reference images in tests/testdata/.",
+      "chapters": ["08-build-cmake-vcpkg-e-test"],
+      "related": ["QgsTest"]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Registry Pattern",
+      "definition": "Architectural pattern used pervasively in QGIS (ApplicationMembers in core, QgsGui in gui) to centralize factories and extensible components with deterministic creation and teardown order."
+    },
+    {
+      "term": "SIP / PyQt6",
+      "definition": "C++→Python binding generator used by PyQt6 and QGIS (.sip files in python/PyQt6/) to expose C++ classes as the PyQGIS API."
+    },
+    {
+      "term": "Headless",
+      "definition": "Execution mode with no graphical UI (used by QGIS Server, qgis_process, and batch PyQGIS scripts), enabled by strictly separating qgis_core/qgis_analysis from qgis_gui/qgis_app."
+    },
+    {
+      "term": "DeferredDelete",
+      "definition": "Qt event (QEvent::DeferredDelete) scheduled by deleteLater(). In exitQgis() it is explicitly flushed between project teardown and ProviderRegistry teardown to release connection pools such as OGR."
+    },
+    {
+      "term": "Copy-on-Write (Implicit Sharing)",
+      "definition": "Memory management technique used by QgsFeature and QgsGeometry: copying shares the internal buffer at near-zero cost and duplicates data only on the first mutation."
+    },
+    {
+      "term": "Expression Pushdown",
+      "definition": "Compiling a filter QgsExpression into a data provider's native query language (e.g. SQL WHERE), tracked via QgsAbstractFeatureIterator::CompileStatus."
+    },
+    {
+      "term": "PAL (Placement Automated Labeling)",
+      "definition": "Combinatorial optimization engine embedded in src/core/pal/ used by QgsLabelingEngine to place labels across all layers while avoiding overlaps."
+    },
+    {
+      "term": "sipify.py",
+      "definition": "Python generator in scripts/sipify.py that parses C++ headers annotated with SIP_* macros and automatically outputs .sip files into python/PyQt6/."
+    }
+  ],
+  "flashcards": [
+    {
+      "id": "fc-01-01",
+      "chapter_id": "01-panoramica-repository",
+      "question": "Why are src/gui and src/app separated in QGIS?",
+      "answer": "src/gui (qgis_gui) is a reusable library of mapping widgets also exposed to PyQGIS (qgis.gui) and Qt Designer. src/app is the Desktop executable (QgisApp, main.cpp) that assembles the application and is not a public library."
+    },
+    {
+      "id": "fc-01-02",
+      "chapter_id": "01-panoramica-repository",
+      "question": "What is the difference between a provider in src/core/providers/ and one in src/providers/?",
+      "answer": "Providers in src/core/providers/ (ogr, gdal, memory, ept, copc, etc.) are compiled built-in inside qgis_core; those in src/providers/ (postgres, spatialite, wms, wfs, etc.) are dynamic plugins loaded at runtime by QgsProviderRegistry."
+    },
+    {
+      "id": "fc-01-03",
+      "chapter_id": "01-panoramica-repository",
+      "question": "How many and which layer types (Qgis::LayerType) exist in QGIS 4.5?",
+      "answer": "9 types: Vector, Raster, Mesh, VectorTile, PointCloud, TiledScene, Annotation, Group, and Plugin."
+    },
+    {
+      "id": "fc-02-01",
+      "chapter_id": "02-avvio-e-fondamenti-core",
+      "question": "Why is QgsApplication instantiated in main.cpp before selecting the user profile?",
+      "answer": "Because if the profile policy is AskUser, QGIS must display QgsUserProfileSelectionDialog, and Qt requires a QApplication instance to exist before creating any GUI dialog."
+    },
+    {
+      "id": "fc-02-02",
+      "chapter_id": "02-avvio-e-fondamenti-core",
+      "question": "What is the difference between QgsApplication::init() and QgsApplication::initQgis()?",
+      "answer": "init() creates ApplicationMembers (~45 core registries), registers Qt MetaTypes, and resolves paths. initQgis() loads data providers (QgsProviderRegistry) and initializes Browser, QgsProject::instance(), QgsAuthManager, and QgsNetworkAccessManager."
+    },
+    {
+      "id": "fc-02-03",
+      "chapter_id": "02-avvio-e-fondamenti-core",
+      "question": "How are layers loaded in QgsProject connected to the QgsMapCanvas viewport?",
+      "answer": "Through two decoupled Bridges: QgsLayerTreeRegistryBridge (core) synchronizes QgsMapLayerStore with QgsLayerTree, and QgsLayerTreeMapCanvasBridge (gui) synchronizes QgsLayerTree with QgsMapCanvas."
+    },
+    {
+      "id": "fc-02-04",
+      "chapter_id": "02-avvio-e-fondamenti-core",
+      "question": "What happens if a Python plugin inside QGIS Desktop calls QgsApplication.initQgis() or exitQgis()?",
+      "answer": "It raises a RuntimeError: QgisApp::loadPythonSupport() monkey-patches both methods in Python because inside Desktop the lifecycle is already owned by QgisApp."
+    },
+    {
+      "id": "fc-03-01",
+      "chapter_id": "03-data-providers-e-modello-dati",
+      "question": "How does QgsProviderRegistry load dynamic providers (such as PostGIS)?",
+      "answer": "It scans pluginPath() for *.dll/*.so files (skipping authmethod), loads the shared library via QLibrary, resolves providerMetadataFactory (or multipleProviderMetadataFactory), and calls initProvider()."
+    },
+    {
+      "id": "fc-03-02",
+      "chapter_id": "03-data-providers-e-modello-dati",
+      "question": "What is the difference between QgsGeometry and QgsDistanceArea when computing areas and lengths?",
+      "answer": "QgsGeometry performs strictly Cartesian/planar calculations (ignoring Earth curvature); QgsDistanceArea computes true geodesic measurements on the CRS ellipsoid."
+    },
+    {
+      "id": "fc-03-03",
+      "chapter_id": "03-data-providers-e-modello-dati",
+      "question": "What is the role of QgsVectorLayerEditBuffer?",
+      "answer": "It buffers all in-memory vector edits between startEditing() and commitChanges() or rollBack(), shielding the underlying data source until the user commits."
+    },
+    {
+      "id": "fc-04-01",
+      "chapter_id": "04-rendering-2d-e-mapcanvas",
+      "question": "How does QGIS guarantee multi-threaded rendering without locking map layers?",
+      "answer": "On the GUI thread, createMapRenderer() creates an isolated snapshot (QgsMapLayerRenderer) via Copy-on-Write; worker threads (QtConcurrent::map) invoke render() strictly on that snapshot without touching QgsMapLayer."
+    },
+    {
+      "id": "fc-04-02",
+      "chapter_id": "04-rendering-2d-e-mapcanvas",
+      "question": "Which QgsMapRendererJob is used for vector PDF/SVG export, and why not ParallelJob?",
+      "answer": "QgsMapRendererCustomPainterJob (with ForceVectorOutput) is used, because QgsMapRendererParallelJob renders each layer onto a separate raster QImage for compositing."
+    },
+    {
+      "id": "fc-04-03",
+      "chapter_id": "04-rendering-2d-e-mapcanvas",
+      "question": "In what order does QgsLabelingEngine draw backgrounds/callouts versus label text?",
+      "answer": "After PAL solves global label positions, it draws drawLabelBackground() for all providers first (keeping backgrounds and callouts underneath) and then draws drawLabel() for the text."
+    },
+    {
+      "id": "fc-05-01",
+      "chapter_id": "05-bindings-pyqgis-e-plugin",
+      "question": "What is the role of scripts/sipify.py in the PyQGIS build?",
+      "answer": "It automatically converts annotated C++ headers (SIP_SKIP, SIP_FACTORY, SIP_TRANSFER...) into .sip files in python/PyQt6/, which SIP 6 compiles into binary qgis._* modules and .pyi type stubs."
+    },
+    {
+      "id": "fc-05-02",
+      "chapter_id": "05-bindings-pyqgis-e-plugin",
+      "question": "Why do plugins talk to QgisInterface (iface) instead of QgisApp directly?",
+      "answer": "QgisApp is internal to the Desktop executable; QgisInterface (in qgis_gui) is the stable, abstract public API contract exposed to both C++ and Python plugins."
+    },
+    {
+      "id": "fc-05-03",
+      "chapter_id": "05-bindings-pyqgis-e-plugin",
+      "question": "What are the 3 key lifecycle methods of a Desktop Python plugin?",
+      "answer": "classFactory(iface) on load (loadPlugin), initGui() when activating UI elements (startPlugin), and unload() on teardown (unloadPlugin)."
+    },
+    {
+      "id": "fc-06-01",
+      "chapter_id": "06-analysis-processing-e-cli",
+      "question": "Why does QgsProcessingAlgorithm use create() instead of a copy constructor?",
+      "answer": "Instances stored in QgsProcessingRegistry act as prototypes: create(configuration) builds a fresh, isolated instance for every concurrent execution or Processing model node."
+    },
+    {
+      "id": "fc-06-02",
+      "chapter_id": "06-analysis-processing-e-cli",
+      "question": "Which C++ providers does qgis_process register directly at startup?",
+      "answer": "QgsNativeAlgorithms (315 algorithms), Qgs3DAlgorithms (when HAVE_3D), QgsPdalAlgorithms (Point Cloud), and QgsProcessingModelProvider (.model3), plus optional Python plugins via loadPlugins()."
+    },
+    {
+      "id": "fc-07-01",
+      "chapter_id": "07-qgis-3d-e-server",
+      "question": "How does QGIS 3D stream terrains, buildings, and point clouds progressively?",
+      "answer": "Via QgsChunkedEntity: an asynchronous LOD quadtree (QFuture) that loads only visible chunks within the geometric error threshold tau and primitivesBudget, also supporting rayIntersection() for 3D identify."
+    },
+    {
+      "id": "fc-07-02",
+      "chapter_id": "07-qgis-3d-e-server",
+      "question": "What is the difference between QgsService and QgsServerApi in QGIS Server?",
+      "answer": "QgsService handles classic OGC services (WMS, WMTS, WFS, WCS dispatched by the SERVICE= query parameter); QgsServerApi handles modern RESTful APIs (WFS3 / OGC API Features, landingpage) routed by URL path via accept(url)."
+    },
+    {
+      "id": "fc-08-01",
+      "chapter_id": "08-build-cmake-vcpkg-e-test",
+      "question": "What is the purpose of output/bin/qgisbuildpath.txt generated by CMake?",
+      "answer": "It signals QgsApplication::init() that QGIS is running from the build directory (mRunningFromBuildDir=true), allowing it to resolve plugins, resources, and PyQGIS without running make install."
+    },
+    {
+      "id": "fc-08-02",
+      "chapter_id": "08-build-cmake-vcpkg-e-test",
+      "question": "How does QGSTEST_MAIN guarantee reproducible and isolated unit tests?",
+      "answer": "It points QGIS_CUSTOM_CONFIG_PATH to a clean QTemporaryDir, starts QgsApplication in headless mode, and enforces Qt::AA_Use96Dpi for deterministic rendering across any display."
+    }
+  ]
+}

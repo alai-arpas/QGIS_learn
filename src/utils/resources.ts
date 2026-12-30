@@ -22,11 +22,32 @@ function slugifyCategory(title: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+function deriveCategoryId(title: string): string {
+  const lower = title.toLowerCase();
+  if (lower.includes('qgis')) return 'qgis-api';
+  if (lower.includes('qt 6') || lower.includes('pyqt')) return 'qt6-sip';
+  if (
+    lower.includes('geospazial') ||
+    lower.includes('geospatial') ||
+    lower.includes('osgeo')
+  ) {
+    return 'osgeo-ogc';
+  }
+  if (lower.includes('c++') || lower.includes('build')) return 'cpp20-build';
+  return slugifyCategory(title);
+}
+
 function deriveShortLabel(title: string): string {
   const lower = title.toLowerCase();
   if (lower.includes('qgis')) return 'QGIS & API';
   if (lower.includes('qt 6') || lower.includes('pyqt')) return 'Qt 6 & SIP';
-  if (lower.includes('geospazial') || lower.includes('osgeo')) return 'OSGeo & OGC';
+  if (
+    lower.includes('geospazial') ||
+    lower.includes('geospatial') ||
+    lower.includes('osgeo')
+  ) {
+    return 'OSGeo & OGC';
+  }
   if (lower.includes('c++') || lower.includes('build')) return 'C++20 & Build';
   const cleaned = title.replace(/^\d+\.\s*/, '').trim();
   return cleaned.length > 22 ? `${cleaned.slice(0, 20).trim()}…` : cleaned;
@@ -59,7 +80,7 @@ export function parseOfficialResources(markdown: string): OfficialResourceCatego
     if (headingMatch) {
       const title = headingMatch[1].trim();
       current = {
-        id: slugifyCategory(title),
+        id: deriveCategoryId(title),
         title,
         shortLabel: deriveShortLabel(title),
         columnLabel: 'Ruolo / Utilità',
@@ -85,8 +106,12 @@ export function parseOfficialResources(markdown: string): OfficialResourceCatego
       continue;
     }
 
-    // Header row
-    if (cells[0].toLowerCase() === 'risorsa' && cells[1].toLowerCase() === 'url') {
+    // Header row (Italian "Risorsa" or English "Resource")
+    const firstCol = cells[0].toLowerCase();
+    if (
+      (firstCol === 'risorsa' || firstCol === 'resource') &&
+      cells[1].toLowerCase() === 'url'
+    ) {
       current.columnLabel = cells[2] || current.columnLabel;
       continue;
     }

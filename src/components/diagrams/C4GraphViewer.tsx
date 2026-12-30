@@ -12,6 +12,7 @@ import {
 } from '@xyflow/react';
 import { Maximize2 } from 'lucide-react';
 import type { C4GraphDiagram } from '../../../docs/types';
+import { useLanguage } from '../../contexts/LanguageContext';
 import { computeC4GraphLayout } from '../../utils/c4Layout';
 import { LAYER_STYLES } from '../../utils/layerTheme';
 import { C4Edge } from './C4Edge';
@@ -42,6 +43,7 @@ function C4GraphCanvasInner({
   onOpenChapter,
   onOpenClass,
 }: C4GraphViewerProps) {
+  const { t } = useLanguage();
   const [activeView, setActiveView] = useState<string>('all');
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(
     highlightedNodeId ?? null,
@@ -147,7 +149,7 @@ function C4GraphCanvasInner({
         source: edge.source,
         target: edge.target,
         type: 'c4Edge',
-        ariaLabel: `${edge.source} verso ${edge.target}: ${edge.label}`,
+        ariaLabel: t.diagrams.edgeAria(edge.source, edge.target, edge.label),
         animated: isHighlighted,
         data: {
           labelText: edge.label,
@@ -182,7 +184,7 @@ function C4GraphCanvasInner({
           : undefined,
       };
     });
-  }, [layout.edges, layout.edgeLabels, selectedEdgeId, selectedNodeId, showAllEdgeLabels]);
+  }, [layout.edges, layout.edgeLabels, selectedEdgeId, selectedNodeId, showAllEdgeLabels, t]);
 
   const selectedNode = useMemo(
     () => diagram.nodes.find((n) => n.id === selectedNodeId) ?? null,
@@ -204,7 +206,7 @@ function C4GraphCanvasInner({
           {diagram.available_views && diagram.available_views.length > 0 && (
             <div
               role="group"
-              aria-label="Filtra vista architetturale"
+              aria-label={t.diagrams.viewFilterAria}
               className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-slate-200/70 p-1"
             >
               {diagram.available_views.map((view) => {
@@ -236,7 +238,8 @@ function C4GraphCanvasInner({
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <span className="font-mono text-xs text-slate-500 tabular-nums whitespace-nowrap">
-            {layout.nodes.length} nodi · {layout.edges.length} archi
+            {layout.nodes.length} {t.diagrams.nodesLabel} · {layout.edges.length}{' '}
+            {t.diagrams.edgesLabel}
           </span>
           {layout.edges.length > 10 && (
             <button
@@ -249,7 +252,7 @@ function C4GraphCanvasInner({
                   : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
-              {showAllEdgeLabels ? 'Nascondi etichette' : 'Mostra etichette'}
+              {showAllEdgeLabels ? t.diagrams.hideLabels : t.diagrams.showLabels}
             </button>
           )}
           <button
@@ -258,7 +261,7 @@ function C4GraphCanvasInner({
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
           >
             <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Fit to View</span>
+            <span>{t.diagrams.fitToView}</span>
           </button>
         </div>
       </div>

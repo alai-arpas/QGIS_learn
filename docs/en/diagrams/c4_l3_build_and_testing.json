@@ -1,0 +1,146 @@
+{
+  "schema_version": "1.0.0",
+  "id": "c4-l3-build-and-testing",
+  "title": "QGIS — C4 Level 3: Build System (CMake / vcpkg) & Test Suite (CTest)",
+  "subtitle": "Dependency management, CMake/Flex/Bison/SIP generation, build dir output, 1,185 C++/Python tests, QgsRenderChecker, and pre-commit",
+  "c4_level": "L3-Component",
+  "kind": "c4-graph",
+  "parent_diagram_id": "c4-l2-containers",
+  "chapter_ids": ["08-build-cmake-vcpkg-e-test"],
+  "available_views": [
+    { "id": "all", "label": "Full pipeline", "description": "Dependencies + CMake Build + CTest Suite + pre-commit Quality" },
+    { "id": "build", "label": "Build System only", "description": "vcpkg / System deps -> CMake -> Flex/Bison & SIP -> build/output" },
+    { "id": "testing", "label": "Testing & Quality only", "description": "464 C++ tests, 721 Python tests, QgsRenderChecker, code_layout, and pre-commit" }
+  ],
+  "boundaries": [
+    { "id": "b-bt-qa", "label": "Test Suite & Code Quality (CTest + Pre-commit)", "layer": "application" },
+    { "id": "b-bt-build", "label": "Build Pipeline (CMake + SIP + Flex/Bison)", "layer": "domain" },
+    { "id": "b-bt-deps", "label": "Dependencies & Toolchain (vcpkg / System / Nix)", "layer": "external" }
+  ],
+  "nodes": [
+    {
+      "id": "bt-cpp-tests",
+      "label": "464 C++ Tests (QtTest / QgsTest)",
+      "c4_type": "component",
+      "layer": "application",
+      "boundary_id": "b-bt-qa",
+      "technology": "QGSTEST_MAIN + QTemporaryDir + 96 DPI",
+      "description": "Isolated C++ unit tests covering core (247), gui (74), app (66), 3d (24), analysis (23), providers (17), and server (8).",
+      "qgis_paths": ["src/test/qgstest.h", "tests/src/"],
+      "metrics": { "cpp_test_files": 464 },
+      "related_classes": ["QgsTest"],
+      "chapter_ids": ["08-build-cmake-vcpkg-e-test"],
+      "views": ["all", "testing"]
+    },
+    {
+      "id": "bt-py-tests",
+      "label": "721 Python Tests (unittest / PyQGIS)",
+      "c4_type": "component",
+      "layer": "application",
+      "boundary_id": "b-bt-qa",
+      "technology": "Python unittest + qgis.testing",
+      "description": "Covers PyQGIS APIs, Processing, Providers, Print Layouts, Expressions, and QGIS Server.",
+      "qgis_paths": ["tests/src/python/", "python/testing/"],
+      "metrics": { "py_test_files": 721 },
+      "chapter_ids": ["08-build-cmake-vcpkg-e-test"],
+      "views": ["all", "testing"]
+    },
+    {
+      "id": "bt-renderchecker",
+      "label": "QgsRenderChecker & tests/testdata",
+      "c4_type": "component",
+      "layer": "application",
+      "boundary_id": "b-bt-qa",
+      "technology": "Visual Regression Testing",
+      "description": "Compares rendered test map images pixel-by-pixel against expected reference images.",
+      "qgis_paths": ["tests/testdata/", "src/test/qgstest.h"],
+      "related_classes": ["QgsRenderChecker"],
+      "chapter_ids": ["08-build-cmake-vcpkg-e-test"],
+      "views": ["all", "testing"]
+    },
+    {
+      "id": "bt-precommit",
+      "label": "Code Layout & Pre-commit Hooks",
+      "c4_type": "component",
+      "layer": "application",
+      "boundary_id": "b-bt-qa",
+      "technology": "clang-format, ruff, sip/doc coverage",
+      "description": "Validates C++/Python formatting, SIP and Doxygen coverage, spellcheck, licenses, and runs prepare_sip last.",
+      "qgis_paths": [".pre-commit-config.yaml", "tests/code_layout/"],
+      "chapter_ids": ["08-build-cmake-vcpkg-e-test"],
+      "views": ["all", "testing"]
+    },
+    {
+      "id": "bt-cmake",
+      "label": "CMakeLists.txt (C++20 / Qt6)",
+      "c4_type": "component",
+      "layer": "domain",
+      "boundary_id": "b-bt-build",
+      "technology": "CMake >= 3.22 + Ninja + ccache + PCH",
+      "description": "Configures modular targets, 6 Flex/Bison parsers, qgsconfig.h, ASAN/Clazy/Tracy, and generates qgisbuildpath.txt.",
+      "qgis_paths": ["CMakeLists.txt", "cmake/", "cmake_templates/"],
+      "chapter_ids": ["08-build-cmake-vcpkg-e-test"],
+      "views": ["all", "build"]
+    },
+    {
+      "id": "bt-sip-build",
+      "label": "SIP 6 Build & Staged Plugins",
+      "c4_type": "component",
+      "layer": "domain",
+      "boundary_id": "b-bt-build",
+      "technology": "sip-build + PyQt-builder",
+      "description": "Compiles PyQGIS modules (_core, _gui, _analysis, _3d, _server), generates .pyi stubs, and prepares staged-plugins.",
+      "qgis_paths": ["python/CMakeLists.txt"],
+      "chapter_ids": ["08-build-cmake-vcpkg-e-test"],
+      "views": ["all", "build"]
+    },
+    {
+      "id": "bt-output",
+      "label": "Build Output (output/bin + qgisbuildpath.txt)",
+      "c4_type": "component",
+      "layer": "domain",
+      "boundary_id": "b-bt-build",
+      "technology": "Run-from-build-dir",
+      "description": "Allows launching QGIS and running CTest directly from the build directory without running make install.",
+      "qgis_paths": ["CMakeLists.txt", "tests/CMakeLists.txt"],
+      "chapter_ids": ["08-build-cmake-vcpkg-e-test"],
+      "views": ["all", "build", "testing"]
+    },
+    {
+      "id": "bt-vcpkg",
+      "label": "vcpkg (SDK_PATH / WITH_VCPKG)",
+      "c4_type": "system_ext",
+      "layer": "external",
+      "boundary_id": "b-bt-deps",
+      "technology": "vcpkg.json + ports + triplets",
+      "description": "Supplies Qt6, GDAL, PROJ, GEOS, PDAL, and reproducible dependencies across Windows, macOS, and Linux.",
+      "qgis_paths": ["vcpkg/vcpkg.json", "vcpkg/"],
+      "chapter_ids": ["08-build-cmake-vcpkg-e-test"],
+      "views": ["all", "build"]
+    },
+    {
+      "id": "bt-sysdeps",
+      "label": "System Packages / OSGeo4W / Nix / Docker",
+      "c4_type": "system_ext",
+      "layer": "external",
+      "boundary_id": "b-bt-deps",
+      "technology": "apt, dnf, OSGeo4W, mingw64, flake.nix",
+      "description": "Alternative dependency channels documented in INSTALL.md and used in CI (.github/, .ci/).",
+      "qgis_paths": ["INSTALL.md", "flake.nix", ".github/"],
+      "chapter_ids": ["08-build-cmake-vcpkg-e-test"],
+      "views": ["all", "build"]
+    }
+  ],
+  "edges": [
+    { "id": "be1", "source": "bt-vcpkg", "target": "bt-cmake", "label": "Toolchain & TARGET_SYSROOT", "kind": "uses", "views": ["all", "build"] },
+    { "id": "be2", "source": "bt-sysdeps", "target": "bt-cmake", "label": "System libraries", "kind": "uses", "views": ["all", "build"] },
+    { "id": "be3", "source": "bt-cmake", "target": "bt-sip-build", "label": "Compiles PyQt6 bindings", "kind": "calls", "views": ["all", "build"] },
+    { "id": "be4", "source": "bt-cmake", "target": "bt-output", "label": "Writes binaries & qgisbuildpath.txt", "kind": "calls", "views": ["all", "build"] },
+    { "id": "be5", "source": "bt-sip-build", "target": "bt-output", "label": "Writes output/python/qgis", "kind": "calls", "views": ["all", "build"] },
+    { "id": "be6", "source": "bt-cpp-tests", "target": "bt-output", "label": "Links & runs from build dir", "kind": "uses", "views": ["all", "testing"] },
+    { "id": "be7", "source": "bt-py-tests", "target": "bt-output", "label": "Imports qgis.* from output/python", "kind": "uses", "views": ["all", "testing"] },
+    { "id": "be8", "source": "bt-cpp-tests", "target": "bt-renderchecker", "label": "Verifies map rendering output", "kind": "calls", "views": ["all", "testing"] },
+    { "id": "be9", "source": "bt-py-tests", "target": "bt-renderchecker", "label": "Verifies map rendering output", "kind": "calls", "views": ["all", "testing"] },
+    { "id": "be10", "source": "bt-precommit", "target": "bt-cmake", "label": "Validates headers, SIP & Doxygen", "kind": "uses", "views": ["all", "testing"] }
+  ]
+}

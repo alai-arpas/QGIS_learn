@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ExternalLink, Globe, Search, X } from 'lucide-react';
-import { officialResourcesMarkdown } from '../data/content';
+import { useLanguage } from '../contexts/LanguageContext';
 import { parseOfficialResources } from '../utils/resources';
 
 function renderInlineCode(text: string) {
@@ -22,10 +22,14 @@ function renderInlineCode(text: string) {
 }
 
 export function ResourcesView() {
+  const { t, content } = useLanguage();
+  const { officialResourcesMarkdown } = content;
+  const rs = t.resources;
+
   const [searchParams, setSearchParams] = useSearchParams();
   const categories = useMemo(
     () => parseOfficialResources(officialResourcesMarkdown),
-    [],
+    [officialResourcesMarkdown],
   );
 
   const validCategoryIds = useMemo(
@@ -80,18 +84,14 @@ export function ResourcesView() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-2 text-xs text-slate-500">
-            <span className="font-mono font-medium text-emerald-800">
-              docs/risorse_ufficiali.md
-            </span>
+            <span className="font-mono font-medium text-emerald-800">{rs.filePath}</span>
             <span aria-hidden="true">·</span>
-            <span className="tabular-nums">{totalCount} collegamenti curati</span>
+            <span className="tabular-nums">{rs.curatedLinks(totalCount)}</span>
           </div>
           <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-slate-900">
-            Risorse Ufficiali e Documentazione
+            {rs.title}
           </h1>
-          <p className="mt-1 text-sm text-slate-600 max-w-3xl">
-            Raccolta curata dei portali ufficiali di QGIS, API C++ e PyQGIS, Qt 6 / SIP, librerie geospaziali OSGeo e toolchain C++20 / CMake citati nei capitoli 01–08.
-          </p>
+          <p className="mt-1 text-sm text-slate-600 max-w-3xl">{rs.subtitle}</p>
         </div>
       </div>
 
@@ -99,7 +99,7 @@ export function ResourcesView() {
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative flex-1 max-w-md">
           <label htmlFor="resources-search" className="sr-only">
-            Cerca risorse ufficiali
+            {rs.searchLabel}
           </label>
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -110,14 +110,14 @@ export function ResourcesView() {
             type="search"
             value={query}
             onChange={(e) => updateParams({ q: e.target.value })}
-            placeholder="Cerca QGIS API, GDAL, Qt 6, SIP, CMake..."
+            placeholder={rs.searchPlaceholder}
             className="w-full rounded-lg border border-slate-300 bg-slate-50/50 py-2 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
           />
           {query && (
             <button
               type="button"
               onClick={() => updateParams({ q: '' })}
-              aria-label="Cancella ricerca risorse"
+              aria-label={rs.clearSearchAria}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-700"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -127,7 +127,7 @@ export function ResourcesView() {
 
         <div
           role="group"
-          aria-label="Filtra risorse per categoria"
+          aria-label={rs.categoryFilterAria}
           className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1"
         >
           <button
@@ -140,7 +140,7 @@ export function ResourcesView() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Tutte ({totalCount})
+            {rs.allCategories} ({totalCount})
           </button>
           {categories.map((cat) => (
             <button
@@ -163,22 +163,20 @@ export function ResourcesView() {
       {/* Category Tables */}
       {filteredCategories.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center">
-          <p className="text-sm font-medium text-slate-900">
-            Nessuna risorsa corrisponde a &ldquo;{query}&rdquo;.
-          </p>
+          <p className="text-sm font-medium text-slate-900">{rs.noResults(query)}</p>
           <button
             type="button"
             onClick={() => updateParams({ cat: 'all', q: '' })}
             className="mt-4 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
-            Ripristina filtri
+            {rs.resetFilters}
           </button>
         </div>
       ) : (
         <div className="space-y-6">
           {query && (
             <div className="text-xs text-slate-500 tabular-nums">
-              {matchedCount} {matchedCount === 1 ? 'risorsa trovata' : 'risorse trovate'}
+              {rs.matchedCount(matchedCount)}
             </div>
           )}
 
@@ -192,7 +190,7 @@ export function ResourcesView() {
                   {cat.title}
                 </h2>
                 <span className="font-mono text-xs text-slate-500 tabular-nums shrink-0">
-                  {cat.items.length} link
+                  {cat.items.length} {rs.linksSuffix}
                 </span>
               </div>
 
@@ -200,9 +198,9 @@ export function ResourcesView() {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
-                      <th className="px-5 py-2.5 w-[280px]">Risorsa</th>
+                      <th className="px-5 py-2.5 w-[280px]">{rs.colResource}</th>
                       <th className="px-5 py-2.5">{cat.columnLabel}</th>
-                      <th className="px-5 py-2.5 text-right w-[180px]">Dominio</th>
+                      <th className="px-5 py-2.5 text-right w-[180px]">{rs.colDomain}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-sm">

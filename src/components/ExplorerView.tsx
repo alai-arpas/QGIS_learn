@@ -2,8 +2,9 @@ import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, Code2, Layers, Package, Search, X } from 'lucide-react';
 import type { ArchitectureLayer } from '../../docs/types';
-import { c4GraphDiagrams, manifest } from '../data/content';
+import { useLanguage } from '../contexts/LanguageContext';
 import { findDiagramTargetForEntity } from '../utils/c4Layout';
+import { formatModuleKind, formatNumber } from '../utils/i18n';
 import { LAYER_STYLES } from '../utils/layerTheme';
 
 interface ExplorerViewProps {
@@ -11,30 +12,26 @@ interface ExplorerViewProps {
   onOpenChapter: (chapterId: string) => void;
 }
 
-const LAYER_FILTERS: { id: 'all' | ArchitectureLayer; label: string }[] = [
-  { id: 'all', label: 'Tutti gli strati' },
-  { id: 'core', label: 'Core' },
-  { id: 'domain', label: 'Domain' },
-  { id: 'ui', label: 'UI' },
-  { id: 'bridge', label: 'Bridge' },
-  { id: 'application', label: 'Application' },
-];
-
-const VALID_LAYERS = new Set<string>(LAYER_FILTERS.map((l) => l.id));
-
-const KIND_LABELS: Record<string, string> = {
-  library: 'Libreria C++',
-  plugins: 'Plugin dinamici',
-  bindings: 'Bindings SIP/PyQt6',
-  executable: 'Eseguibile',
-  library_and_executable: 'Libreria + Eseguibile',
-};
+const VALID_LAYERS = new Set<string>(['all', 'core', 'domain', 'ui', 'bridge', 'application']);
 
 export function ExplorerView({
   onLocateInC4,
   onOpenChapter,
 }: ExplorerViewProps) {
+  const { lang, t, content } = useLanguage();
+  const { manifest, c4GraphDiagrams } = content;
+  const ex = t.explorer;
+
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const layerFilters: { id: 'all' | ArchitectureLayer; label: string }[] = [
+    { id: 'all', label: ex.allLayers },
+    { id: 'core', label: 'Core' },
+    { id: 'domain', label: 'Domain' },
+    { id: 'ui', label: 'UI' },
+    { id: 'bridge', label: 'Bridge' },
+    { id: 'application', label: 'Application' },
+  ];
 
   const section: 'classes' | 'modules' =
     searchParams.get('tab') === 'modules' ? 'modules' : 'classes';
@@ -72,15 +69,15 @@ export function ExplorerView({
 
   const moduleById = useMemo(
     () => new Map(manifest.modules.map((m) => [m.id, m])),
-    [],
+    [manifest.modules],
   );
 
   const chapterById = useMemo(
     () => new Map(manifest.chapters.map((c) => [c.id, c])),
-    [],
+    [manifest.chapters],
   );
 
-  const c4List = useMemo(() => Object.values(c4GraphDiagrams), []);
+  const c4List = useMemo(() => Object.values(c4GraphDiagrams), [c4GraphDiagrams]);
 
   const filteredClasses = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -105,7 +102,7 @@ export function ExplorerView({
       return 3;
     };
     return [...matches].sort((a, b) => rank(a.name) - rank(b.name));
-  }, [query, layerFilter, moduleById]);
+  }, [query, layerFilter, moduleById, manifest.classes]);
 
   const filteredModules = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -128,7 +125,7 @@ export function ExplorerView({
       return 3;
     };
     return [...matches].sort((a, b) => rank(a.id) - rank(b.id));
-  }, [query, layerFilter]);
+  }, [query, layerFilter, manifest.modules]);
 
   const handleResetFilters = () => {
     updateParams({ q: '', layer: 'all' });
@@ -139,16 +136,14 @@ export function ExplorerView({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900">
-            Esploratore Classi &amp; Moduli QGIS
+            {ex.title}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Cerca classi cardinali C++ o moduli della codebase e localizzali direttamente nei diagrammi C4.
-          </p>
+          <p className="mt-1 text-sm text-slate-600">{ex.subtitle}</p>
         </div>
 
         <div
           role="tablist"
-          aria-label="Tipo di entità da esplorare"
+          aria-label={ex.entityTabAria}
           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 self-start"
         >
           <button
@@ -163,7 +158,9 @@ export function ExplorerView({
             }`}
           >
             <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Classi C++ ({manifest.classes.length})</span>
+            <span>
+              {ex.classesTab} ({manifest.classes.length})
+            </span>
           </button>
           <button
             role="tab"
@@ -177,7 +174,9 @@ export function ExplorerView({
             }`}
           >
             <Package className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Moduli ({manifest.modules.length})</span>
+            <span>
+              {ex.modulesTab} ({manifest.modules.length})
+            </span>
           </button>
         </div>
       </div>
@@ -186,7 +185,7 @@ export function ExplorerView({
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative flex-1 max-w-md">
           <label htmlFor="explorer-search" className="sr-only">
-            Cerca classi, moduli o percorsi header
+            {ex.searchLabel}
           </label>
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -199,8 +198,8 @@ export function ExplorerView({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
               section === 'classes'
-                ? 'Cerca QgsProject, QgsApplication, header...'
-                : 'Cerca qgis_core, src/gui, provider...'
+                ? ex.searchClassesPlaceholder
+                : ex.searchModulesPlaceholder
             }
             className="w-full rounded-lg border border-slate-300 bg-slate-50/50 py-2 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
           />
@@ -208,7 +207,7 @@ export function ExplorerView({
             <button
               type="button"
               onClick={() => setQuery('')}
-              aria-label="Cancella ricerca"
+              aria-label={ex.clearSearchAria}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-700"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -218,10 +217,10 @@ export function ExplorerView({
 
         <div
           role="group"
-          aria-label="Filtra per strato architetturale"
+          aria-label={ex.layerFilterAria}
           className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1"
         >
-          {LAYER_FILTERS.map((lf) => (
+          {layerFilters.map((lf) => (
             <button
               key={lf.id}
               type="button"
@@ -243,18 +242,14 @@ export function ExplorerView({
       {section === 'classes' ? (
         filteredClasses.length === 0 ? (
           <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center">
-            <p className="text-sm font-medium text-slate-900">
-              Nessuna classe corrisponde ai filtri selezionati.
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Prova a rimuovere la ricerca o a selezionare tutti gli strati architetturali.
-            </p>
+            <p className="text-sm font-medium text-slate-900">{ex.noClassesFound}</p>
+            <p className="mt-1 text-xs text-slate-500">{ex.noClassesHint}</p>
             <button
               type="button"
               onClick={handleResetFilters}
               className="mt-4 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
-              Ripristina filtri
+              {ex.resetFilters}
             </button>
           </div>
         ) : (
@@ -294,7 +289,7 @@ export function ExplorerView({
 
                     {cls.related.length > 0 && (
                       <div className="mt-3.5 flex flex-wrap items-center gap-1.5 text-xs">
-                        <span className="text-slate-500">Correlate:</span>
+                        <span className="text-slate-500">{ex.related}</span>
                         {cls.related.map((rel) => (
                           <button
                             key={rel}
@@ -322,7 +317,9 @@ export function ExplorerView({
                             className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-emerald-800 transition-colors whitespace-nowrap"
                           >
                             <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Cap. 0{ch.order}</span>
+                            <span>
+                              {ex.chapterAbbrev} 0{ch.order}
+                            </span>
                           </button>
                         );
                       })}
@@ -335,7 +332,7 @@ export function ExplorerView({
                         className="inline-flex items-center gap-1.5 rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
                       >
                         <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Evidenzia nel C4</span>
+                        <span>{ex.locateInC4}</span>
                       </button>
                     )}
                   </div>
@@ -346,15 +343,13 @@ export function ExplorerView({
         )
       ) : filteredModules.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center">
-          <p className="text-sm font-medium text-slate-900">
-            Nessun modulo trovato per i filtri correnti.
-          </p>
+          <p className="text-sm font-medium text-slate-900">{ex.noModulesFound}</p>
           <button
             type="button"
             onClick={handleResetFilters}
             className="mt-4 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
-            Ripristina filtri
+            {ex.resetFilters}
           </button>
         </div>
       ) : (
@@ -363,11 +358,11 @@ export function ExplorerView({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
-                  <th className="px-4 py-3">Modulo &amp; Percorso</th>
-                  <th className="px-4 py-3">Strato &amp; Tipo</th>
-                  <th className="px-4 py-3 text-right">File Sorgente</th>
-                  <th className="px-4 py-3">Dipendenze</th>
-                  <th className="px-4 py-3 text-right">Diagramma</th>
+                  <th className="px-4 py-3">{ex.colModulePath}</th>
+                  <th className="px-4 py-3">{ex.colLayerKind}</th>
+                  <th className="px-4 py-3 text-right">{ex.colSourceFiles}</th>
+                  <th className="px-4 py-3">{ex.colDependencies}</th>
+                  <th className="px-4 py-3 text-right">{ex.colDiagram}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 text-sm">
@@ -377,13 +372,13 @@ export function ExplorerView({
 
                   const metricParts: string[] = [];
                   if (mod.cpp_header_files)
-                    metricParts.push(`${mod.cpp_header_files.toLocaleString('it-IT')} C++`);
+                    metricParts.push(`${formatNumber(mod.cpp_header_files, lang)} C++`);
                   if (mod.ui_files)
-                    metricParts.push(`${mod.ui_files.toLocaleString('it-IT')} .ui`);
+                    metricParts.push(`${formatNumber(mod.ui_files, lang)} .ui`);
                   if (mod.py_files)
-                    metricParts.push(`${mod.py_files.toLocaleString('it-IT')} .py`);
+                    metricParts.push(`${formatNumber(mod.py_files, lang)} .py`);
                   if (mod.sip_files)
-                    metricParts.push(`${mod.sip_files.toLocaleString('it-IT')} .sip`);
+                    metricParts.push(`${formatNumber(mod.sip_files, lang)} .sip`);
 
                   return (
                     <tr key={mod.id} className="hover:bg-slate-50/70 transition-colors">
@@ -403,14 +398,14 @@ export function ExplorerView({
                           {layerStyle.shortLabel}
                         </div>
                         <div className="mt-0.5 text-xs text-slate-500">
-                          {KIND_LABELS[mod.kind] ?? mod.kind}
+                          {formatModuleKind(mod.kind, lang)}
                         </div>
                       </td>
                       <td className="px-4 py-3.5 align-top text-right font-mono text-xs text-slate-700 tabular-nums whitespace-nowrap">
                         {metricParts.length > 0 ? metricParts.join(' · ') : '—'}
                       </td>
                       <td className="px-4 py-3.5 align-top font-mono text-xs text-slate-600">
-                        {mod.depends_on.length > 0 ? mod.depends_on.join(', ') : 'Nessuna (Base)'}
+                        {mod.depends_on.length > 0 ? mod.depends_on.join(', ') : ex.noDependencies}
                       </td>
                       <td className="px-4 py-3.5 align-top text-right whitespace-nowrap">
                         {c4Target ? (
@@ -419,7 +414,7 @@ export function ExplorerView({
                             onClick={() => onLocateInC4(c4Target.diagramId, c4Target.nodeId)}
                             className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-900 hover:underline whitespace-nowrap"
                           >
-                            <span>Evidenzia C4</span>
+                            <span>{ex.locateC4Short}</span>
                             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         ) : (

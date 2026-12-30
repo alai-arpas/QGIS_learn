@@ -15,13 +15,9 @@ import {
   Layers,
   NotebookPen,
 } from 'lucide-react';
-import {
-  allDiagramsById,
-  chapterMarkdownById,
-  getChapterShortLabel,
-  getDiagramShortLabel,
-  manifest,
-} from '../data/content';
+import { useLanguage } from '../contexts/LanguageContext';
+import { getChapterShortLabel, getDiagramShortLabel } from '../data/content';
+import { formatSkillLevel } from '../utils/i18n';
 import { parseMarkdownDocument, slugifyHeading } from '../utils/markdown';
 import { C4GraphViewer } from './diagrams/C4GraphViewer';
 import { SequenceStepperViewer } from './diagrams/SequenceStepperViewer';
@@ -66,6 +62,10 @@ export function ChapterReaderView({
   onOpenResources,
   onOpenExport,
 }: ChapterReaderViewProps) {
+  const { lang, t, content } = useLanguage();
+  const { manifest, allDiagramsById, chapterMarkdownById } = content;
+  const cr = t.chapterReader;
+
   const [searchParams, setSearchParams] = useSearchParams();
   const viewMode: 'document' | 'diagram' =
     searchParams.get('mode') === 'diagram' ? 'diagram' : 'document';
@@ -96,7 +96,7 @@ export function ChapterReaderView({
 
   const knownClassNames = useMemo(
     () => new Set(manifest.classes.map((c) => c.name)),
-    [],
+    [manifest.classes],
   );
 
   const chapterDiagrams = chapter.diagram_ids
@@ -127,7 +127,7 @@ export function ChapterReaderView({
             type="button"
             disabled={!prevChapter}
             onClick={() => prevChapter && handleSelectChapter(prevChapter.id)}
-            aria-label="Capitolo precedente"
+            aria-label={cr.prevChapterAria}
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -136,7 +136,7 @@ export function ChapterReaderView({
           <div className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600/20 min-w-0">
             <BookOpen className="h-3.5 w-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
             <label htmlFor="chapter-selector" className="sr-only">
-              Seleziona capitolo
+              {cr.selectChapterAria}
             </label>
             <select
               id="chapter-selector"
@@ -148,7 +148,7 @@ export function ChapterReaderView({
                 const done = completedChapterIds.includes(ch.id);
                 return (
                   <option key={ch.id} value={ch.id}>
-                    0{ch.order}. {getChapterShortLabel(ch)}
+                    0{ch.order}. {getChapterShortLabel(ch, lang)}
                     {done ? ' ✓' : ''}
                   </option>
                 );
@@ -160,7 +160,7 @@ export function ChapterReaderView({
             type="button"
             disabled={!nextChapter}
             onClick={() => nextChapter && handleSelectChapter(nextChapter.id)}
-            aria-label="Capitolo successivo"
+            aria-label={cr.nextChapterAria}
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -172,10 +172,10 @@ export function ChapterReaderView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Toggle Vista Documento vs Vista Diagramma Interattivo */}
+          {/* Toggle Document View vs Interactive Diagram View */}
           <div
             role="group"
-            aria-label="Modalità visualizzazione capitolo"
+            aria-label={cr.viewModeAria}
             className="inline-flex items-center gap-1 rounded-lg bg-slate-200/70 p-1"
           >
             <button
@@ -189,7 +189,7 @@ export function ChapterReaderView({
               }`}
             >
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Vista Documento</span>
+              <span>{cr.viewDocument}</span>
             </button>
             <button
               type="button"
@@ -202,7 +202,7 @@ export function ChapterReaderView({
               }`}
             >
               <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Vista Diagramma Interattivo</span>
+              <span>{cr.viewDiagram}</span>
             </button>
           </div>
 
@@ -221,7 +221,7 @@ export function ChapterReaderView({
             ) : (
               <Circle className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
             )}
-            <span>{isCompleted ? 'Completato' : 'Segna come completato'}</span>
+            <span>{isCompleted ? cr.completed : cr.markComplete}</span>
           </button>
         </div>
       </div>
@@ -230,12 +230,14 @@ export function ChapterReaderView({
       <header className="rounded-xl border border-slate-200 bg-white px-6 py-5">
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
           <span className="font-mono font-semibold text-emerald-800">
-            Capitolo 0{chapter.order}
+            {cr.chapterPrefix} 0{chapter.order}
           </span>
           <span aria-hidden="true">·</span>
-          <span className="capitalize">Livello {chapter.level}</span>
+          <span>
+            {cr.levelPrefix} {formatSkillLevel(chapter.level, lang)}
+          </span>
           <span aria-hidden="true">·</span>
-          <span className="tabular-nums">{chapter.estimated_minutes} minuti di studio</span>
+          <span className="tabular-nums">{cr.studyMinutes(chapter.estimated_minutes)}</span>
           <span aria-hidden="true">·</span>
           <span className="font-mono">{chapter.file}</span>
         </div>
@@ -248,7 +250,7 @@ export function ChapterReaderView({
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 pt-3.5 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
             <Code2 className="h-3.5 w-3.5 text-slate-400 shrink-0" aria-hidden="true" />
-            <span className="font-medium text-slate-700">Classi chiave:</span>
+            <span className="font-medium text-slate-700">{cr.keyClasses}</span>
             {chapter.key_classes.map((cls) => (
               <button
                 key={cls}
@@ -283,8 +285,8 @@ export function ChapterReaderView({
                       }`}
                     >
                       {meta
-                        ? getDiagramShortLabel(meta)
-                        : `${diag.c4_level} — ${diag.kind === 'sequence-flow' ? 'Sequenza' : 'Grafo C4'}`}
+                        ? getDiagramShortLabel(meta, lang)
+                        : `${diag.c4_level} — ${diag.kind === 'sequence-flow' ? t.diagrams.interactiveSequence : t.diagrams.interactiveGraph}`}
                     </button>
                   );
                 })}
@@ -294,7 +296,7 @@ export function ChapterReaderView({
                 onClick={() => onOpenDiagram(activeEmbeddedDiagram.id)}
                 className="text-xs font-semibold text-emerald-700 hover:underline whitespace-nowrap"
               >
-                Apri a schermo intero in Diagrammi C4 →
+                {cr.openFullDiagram}
               </button>
             </div>
           )}
@@ -319,9 +321,9 @@ export function ChapterReaderView({
           <aside className="rounded-xl border border-slate-200 bg-white p-4 lg:sticky lg:top-20 space-y-5">
             <div>
               <h2 className="font-display text-xs font-semibold text-slate-900 mb-2.5">
-                Indice del capitolo
+                {cr.tocTitle}
               </h2>
-              <nav aria-label="Indice sezioni capitolo">
+              <nav aria-label={cr.tocAria}>
                 <ul className="space-y-1.5">
                   {parsed.headings.map((h) => (
                     <li key={h.id} className={h.level === 3 ? 'pl-3' : ''}>
@@ -342,7 +344,7 @@ export function ChapterReaderView({
               <div className="border-t border-slate-100 pt-4">
                 <h3 className="flex items-center gap-1.5 font-display text-xs font-semibold text-slate-900 mb-2">
                   <FolderGit2 className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                  <span>File sorgenti QGIS</span>
+                  <span>{cr.qgisSourceFiles}</span>
                 </h3>
                 <ul className="space-y-1">
                   {chapter.qgis_paths.map((p) => (
@@ -357,7 +359,7 @@ export function ChapterReaderView({
             {chapter.diagram_ids.length > 0 && (
               <div className="border-t border-slate-100 pt-4">
                 <h3 className="font-display text-xs font-semibold text-slate-900 mb-2">
-                  Diagrammi interattivi
+                  {cr.interactiveDiagrams}
                 </h3>
                 <div className="space-y-1.5">
                   {chapter.diagram_ids.map((diagId) => {
@@ -371,7 +373,7 @@ export function ChapterReaderView({
                         className="block w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:border-emerald-600 hover:text-emerald-800 transition-colors"
                       >
                         <div className="font-mono text-[10px] text-emerald-700">
-                          {getDiagramShortLabel(meta)}
+                          {getDiagramShortLabel(meta, lang)}
                         </div>
                         <div className="mt-0.5 line-clamp-2">{meta.title}</div>
                       </button>
@@ -380,6 +382,7 @@ export function ChapterReaderView({
                 </div>
               </div>
             )}
+
             {/* Personal Study Notes for this Chapter */}
             <div className="border-t border-slate-100 pt-4 space-y-2">
               <div className="flex items-center justify-between gap-2">
@@ -388,7 +391,7 @@ export function ChapterReaderView({
                   className="flex items-center gap-1.5 font-display text-xs font-semibold text-slate-900"
                 >
                   <NotebookPen className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-                  <span>Note del capitolo</span>
+                  <span>{cr.chapterNotes}</span>
                 </label>
                 <button
                   type="button"
@@ -396,7 +399,7 @@ export function ChapterReaderView({
                   className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 hover:underline whitespace-nowrap"
                 >
                   <Download className="h-3 w-3" aria-hidden="true" />
-                  <span>Esporta</span>
+                  <span>{cr.exportBtn}</span>
                 </button>
               </div>
               <textarea
@@ -404,12 +407,12 @@ export function ChapterReaderView({
                 rows={4}
                 value={chapterNote}
                 onChange={(e) => onUpdateChapterNote(e.target.value)}
-                placeholder="Annota punti chiave, domande o percorsi C++ da ricordare..."
+                placeholder={cr.notePlaceholder}
                 className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-xs leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
               />
               {chapterNote.trim().length > 0 && (
                 <div className="text-[10px] text-emerald-700 font-medium">
-                  Salvata automaticamente · inclusa in JSON/PDF
+                  {cr.autoSavedHint}
                 </div>
               )}
             </div>
@@ -447,11 +450,11 @@ export function ChapterReaderView({
                       </div>
                     ),
                     a: ({ href, children, ...props }) => {
-                      // Intercept local links to diagram JSON files
+                      // Intercept local links to diagram JSON files (IT or EN paths)
                       if (href && href.includes('diagrams/') && href.endsWith('.json')) {
-                        const cleaned = href.replace(/^\.?\//, '').replace(/^docs\//, '');
-                        const matched = manifest.diagrams.find((d) =>
-                          d.file.endsWith(cleaned),
+                        const fileName = href.split('/').pop() ?? '';
+                        const matched = manifest.diagrams.find(
+                          (d) => d.file.endsWith(`/${fileName}`) || d.file === fileName,
                         );
                         if (matched) {
                           return (
@@ -529,7 +532,7 @@ export function ChapterReaderView({
                           <button
                             type="button"
                             onClick={() => onOpenClass(text)}
-                            title={`Apri scheda classe ${text}`}
+                            title={cr.openClassTooltip(text)}
                             className="inline rounded border border-emerald-200 bg-emerald-50/70 px-1.5 py-0.5 font-mono text-[0.84em] text-emerald-900 hover:border-emerald-500 hover:bg-emerald-100/70 transition-colors"
                           >
                             {text}
@@ -551,7 +554,7 @@ export function ChapterReaderView({
 
             {/* Sequential Chapter Footer Navigation */}
             <nav
-              aria-label="Navigazione capitoli precedente e successivo"
+              aria-label={cr.prevNextNavAria}
               className="grid grid-cols-1 gap-3 sm:grid-cols-2"
             >
               {prevChapter ? (
@@ -565,9 +568,9 @@ export function ChapterReaderView({
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
-                    <div className="text-[11px] text-slate-500">Capitolo precedente</div>
+                    <div className="text-[11px] text-slate-500">{cr.prevChapterLabel}</div>
                     <div className="mt-0.5 text-sm font-semibold text-slate-900 group-hover:text-emerald-800 truncate">
-                      0{prevChapter.order}. {getChapterShortLabel(prevChapter)}
+                      0{prevChapter.order}. {getChapterShortLabel(prevChapter, lang)}
                     </div>
                   </div>
                 </button>
@@ -582,9 +585,9 @@ export function ChapterReaderView({
                   className="group flex items-center justify-end gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4 text-right hover:border-emerald-600 transition-colors"
                 >
                   <div className="min-w-0">
-                    <div className="text-[11px] text-slate-500">Capitolo successivo</div>
+                    <div className="text-[11px] text-slate-500">{cr.nextChapterLabel}</div>
                     <div className="mt-0.5 text-sm font-semibold text-slate-900 group-hover:text-emerald-800 truncate">
-                      0{nextChapter.order}. {getChapterShortLabel(nextChapter)}
+                      0{nextChapter.order}. {getChapterShortLabel(nextChapter, lang)}
                     </div>
                   </div>
                   <ChevronRight
@@ -599,9 +602,9 @@ export function ChapterReaderView({
                   className="group flex items-center justify-end gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4 text-right hover:border-emerald-600 transition-colors"
                 >
                   <div className="min-w-0">
-                    <div className="text-[11px] text-slate-500">Percorso completato</div>
+                    <div className="text-[11px] text-slate-500">{cr.pathCompleted}</div>
                     <div className="mt-0.5 text-sm font-semibold text-emerald-800 truncate">
-                      Esplora le Risorse Ufficiali →
+                      {cr.exploreResourcesCta}
                     </div>
                   </div>
                 </button>

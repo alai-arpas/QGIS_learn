@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
-import type { Manifest } from '../../docs/types';
+import type { Manifest, SkillLevel } from '../../docs/types';
+import { formatSkillLevel, type Language } from './i18n';
 import {
   computeCompletionPercent,
   countSavedNotes,
@@ -25,6 +26,7 @@ export interface ExportedFlashcardEntry {
 
 export interface StudyExportPayload {
   schema_version: '1.0.0';
+  language: Language;
   exported_at: string;
   project: {
     name: string;
@@ -58,6 +60,7 @@ export function buildStudyExportPayload(
   progress: StudyProgressState,
   manifest: Manifest,
   now: Date = new Date(),
+  lang: Language = 'it',
 ): StudyExportPayload {
   const completedSet = new Set(progress.completedChapterIds);
   const masteredSet = new Set(progress.masteredFlashcardIds);
@@ -84,6 +87,7 @@ export function buildStudyExportPayload(
 
   return {
     schema_version: '1.0.0',
+    language: lang,
     exported_at: now.toISOString(),
     project: {
       name: manifest.project.name,
@@ -123,7 +127,46 @@ function pdfSafeText(text: string): string {
     .replace(/…/g, '...');
 }
 
-export function buildStudyProgressPdf(payload: StudyExportPayload): jsPDF {
+const PDF_LABELS = {
+  it: {
+    docTitle: 'QGIS Learn - Progressi e Note di Studio',
+    locale: 'it-IT',
+    exportedOn: 'Esportato il',
+    kpiChapters: 'Capitoli completati',
+    kpiFlashcards: 'Flashcard padroneggiate',
+    kpiNotes: 'Note di studio salvate',
+    generalNotesHeading: 'Note Generali di Studio',
+    chaptersHeading: 'Percorso Capitoli e Note Personali',
+    completedBadge: '[COMPLETATO]',
+    inProgressBadge: '[IN CORSO]',
+    levelPrefix: 'Livello:',
+    flashcardsHeading: 'Riepilogo Flashcard di Ripasso',
+    footerNotice: 'QGIS Learn - Studio didattico in sola lettura (QEP-408 / AGENTS.md)',
+    pageOf: (p: number, total: number) => `Pagina ${p} di ${total}`,
+  },
+  en: {
+    docTitle: 'QGIS Learn - Study Progress & Notes',
+    locale: 'en-US',
+    exportedOn: 'Exported on',
+    kpiChapters: 'Chapters completed',
+    kpiFlashcards: 'Mastered flashcards',
+    kpiNotes: 'Saved study notes',
+    generalNotesHeading: 'General Study Notes',
+    chaptersHeading: 'Chapters Progress & Personal Notes',
+    completedBadge: '[COMPLETED]',
+    inProgressBadge: '[IN PROGRESS]',
+    levelPrefix: 'Level:',
+    flashcardsHeading: 'Review Flashcards Summary',
+    footerNotice: 'QGIS Learn - Read-only educational study (QEP-408 / AGENTS.md)',
+    pageOf: (p: number, total: number) => `Page ${p} of ${total}`,
+  },
+} as const;
+
+export function buildStudyProgressPdf(
+  payload: StudyExportPayload,
+  lang: Language = payload.language ?? 'it',
+): jsPDF {
+  const labels = PDF_LABELS[lang];
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -148,10 +191,10 @@ export function buildStudyProgressPdf(payload: StudyExportPayload): jsPDF {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
   doc.setTextColor(15, 23, 42);
-  doc.text('QGIS Learn - Progressi e Note di Studio', marginX, y);
+  doc.text(labels.docTitle, marginX, y);
   y += 6.5;
 
-  const formattedDate = new Date(payload.exported_at).toLocaleDateString('it-IT', {
+  const formattedDate = new Date(payload.exported_at).toLocaleDateString(labels.locale, {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
@@ -161,7 +204,7 @@ export function buildStudyProgressPdf(payload: StudyExportPayload): jsPDF {
   doc.setTextColor(71, 85, 105);
   doc.text(
     pdfSafeText(
-      `QGIS ${payload.project.qgis_version} (${payload.project.qgis_branch} @ ${payload.project.qgis_commit})  |  Esportato il ${formattedDate}`,
+      `QGIS ${payload.project.qgis_version} (${payload.project.qgis_branch} @ ${payload.project.qgis_commit})  |  ${labels.exportedOn} ${formattedDate}`,
     ),
     marginX,
     y,
@@ -176,15 +219,15 @@ export function buildStudyProgressPdf(payload: StudyExportPayload): jsPDF {
   const kpiColW = contentWidth / 3;
   const kpis = [
     {
-      label: 'Capitoli completati',
+      label: labels.kpiChapters,
       value: `${payload.summary.chapters_completed}/${payload.summary.chapters_total} (${payload.summary.chapters_percent}%)`,
     },
     {
-      label: 'Flashcard padroneggiate',
+      label: labels.kpiFlashcards,
       value: `${payload.summary.flashcards_mastered}/${payload.summary.flashcards_total} (${payload.summary.flashcards_percent}%)`,
     },
     {
-      label: 'Note di studio salvate',
+      label: labels.kpiNotes,
       value: String(payload.summary.saved_notes_count),
     },
   ];
@@ -209,7 +252,7 @@ export function buildStudyProgressPdf(payload: StudyExportPayload): jsPDF {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
     doc.setTextColor(4, 120, 87);
-    doc.text('Note Generali di Studio', marginX, y);
+    doc.text(labels.generalNotesHeading, marginX, y);
     y += 5;
 
     doc.setFont('helvetica', 'normal');
@@ -231,7 +274,7 @@ export function buildStudyProgressPdf(payload: StudyExportPayload): jsPDF {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.setTextColor(4, 120, 87);
-  doc.text('Percorso Capitoli e Note Personali', marginX, y);
+  doc.text(labels.chaptersHeading, marginX, y);
   y += 6;
 
   for (const ch of payload.chapters) {
@@ -260,10 +303,10 @@ export function buildStudyProgressPdf(payload: StudyExportPayload): jsPDF {
     doc.setFontSize(8.5);
     if (ch.completed) {
       doc.setTextColor(4, 120, 87);
-      doc.text('[COMPLETATO]', pageWidth - marginX, y, { align: 'right' });
+      doc.text(labels.completedBadge, pageWidth - marginX, y, { align: 'right' });
     } else {
       doc.setTextColor(148, 163, 184);
-      doc.text('[IN CORSO]', pageWidth - marginX, y, { align: 'right' });
+      doc.text(labels.inProgressBadge, pageWidth - marginX, y, { align: 'right' });
     }
 
     y += titleLines.length * 4.8 + 1;
@@ -271,7 +314,8 @@ export function buildStudyProgressPdf(payload: StudyExportPayload): jsPDF {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     doc.setTextColor(100, 116, 139);
-    doc.text(`Livello: ${ch.level}`, marginX, y);
+    const formattedLevel = formatSkillLevel(ch.level as SkillLevel, lang);
+    doc.text(`${labels.levelPrefix} ${formattedLevel}`, marginX, y);
     y += 4.5;
 
     if (noteLines.length > 0) {
@@ -299,7 +343,7 @@ export function buildStudyProgressPdf(payload: StudyExportPayload): jsPDF {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.setTextColor(4, 120, 87);
-  doc.text('Riepilogo Flashcard di Ripasso', marginX, y);
+  doc.text(labels.flashcardsHeading, marginX, y);
   y += 6;
 
   for (const fc of payload.flashcards) {
@@ -331,12 +375,8 @@ export function buildStudyProgressPdf(payload: StudyExportPayload): jsPDF {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(100, 116, 139);
-    doc.text(
-      pdfSafeText('QGIS Learn - Studio didattico in sola lettura (QEP-408 / AGENTS.md)'),
-      marginX,
-      pageHeight - 8.5,
-    );
-    doc.text(`Pagina ${p} di ${totalPages}`, pageWidth - marginX, pageHeight - 8.5, {
+    doc.text(pdfSafeText(labels.footerNotice), marginX, pageHeight - 8.5);
+    doc.text(labels.pageOf(p, totalPages), pageWidth - marginX, pageHeight - 8.5, {
       align: 'right',
     });
   }
@@ -358,10 +398,12 @@ function triggerBlobDownload(blob: Blob, filename: string): void {
 export function downloadStudyProgressJson(
   progress: StudyProgressState,
   manifest: Manifest,
+  lang: Language = 'it',
 ): string {
   const now = new Date();
-  const payload = buildStudyExportPayload(progress, manifest, now);
-  const filename = `qgis-learn-progress-${formatExportDateSlug(now)}.json`;
+  const payload = buildStudyExportPayload(progress, manifest, now, lang);
+  const langSuffix = lang === 'en' ? '-en' : '';
+  const filename = `qgis-learn-progress${langSuffix}-${formatExportDateSlug(now)}.json`;
   const blob = new Blob([serializeStudyExportJson(payload)], {
     type: 'application/json;charset=utf-8',
   });
@@ -372,11 +414,15 @@ export function downloadStudyProgressJson(
 export function downloadStudyProgressPdf(
   progress: StudyProgressState,
   manifest: Manifest,
+  lang: Language = 'it',
 ): string {
   const now = new Date();
-  const payload = buildStudyExportPayload(progress, manifest, now);
-  const filename = `qgis-learn-studio-${formatExportDateSlug(now)}.pdf`;
-  const doc = buildStudyProgressPdf(payload);
+  const payload = buildStudyExportPayload(progress, manifest, now, lang);
+  const filename =
+    lang === 'en'
+      ? `qgis-learn-study-en-${formatExportDateSlug(now)}.pdf`
+      : `qgis-learn-studio-${formatExportDateSlug(now)}.pdf`;
+  const doc = buildStudyProgressPdf(payload, lang);
   doc.save(filename);
   return filename;
 }

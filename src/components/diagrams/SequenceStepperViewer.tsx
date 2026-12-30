@@ -11,7 +11,12 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import type { SequenceFlowDiagram } from '../../../docs/types';
-import { LAYER_STYLES, SEQUENCE_PHASE_META } from '../../utils/layerTheme';
+import { useLanguage } from '../../contexts/LanguageContext';
+import {
+  getSequencePhaseLabel,
+  LAYER_STYLES,
+  SEQUENCE_PHASE_META,
+} from '../../utils/layerTheme';
 
 interface SequenceStepperViewerProps {
   diagram: SequenceFlowDiagram;
@@ -22,6 +27,7 @@ export function SequenceStepperViewer({
   diagram,
   onOpenClass,
 }: SequenceStepperViewerProps) {
+  const { lang, t } = useLanguage();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
 
@@ -82,6 +88,7 @@ export function SequenceStepperViewer({
   const fromParticipant = participantById.get(activeStep.from);
   const toParticipant = participantById.get(activeStep.to);
   const phaseMeta = SEQUENCE_PHASE_META[activeStep.phase];
+  const phaseLabel = getSequencePhaseLabel(activeStep.phase, lang);
   const colCount = diagram.participants.length;
 
   return (
@@ -96,7 +103,7 @@ export function SequenceStepperViewer({
             className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
           >
             <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Indietro</span>
+            <span>{t.stepper.prev}</span>
           </button>
 
           <button
@@ -105,7 +112,7 @@ export function SequenceStepperViewer({
             disabled={activeIndex === steps.length - 1}
             className="inline-flex items-center gap-1 rounded-md bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
           >
-            <span>Avanti</span>
+            <span>{t.stepper.next}</span>
             <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
 
@@ -117,12 +124,12 @@ export function SequenceStepperViewer({
             {isPlaying ? (
               <>
                 <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Pausa</span>
+                <span>{t.stepper.pause}</span>
               </>
             ) : (
               <>
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Auto-play</span>
+                <span>{t.stepper.autoplay}</span>
               </>
             )}
           </button>
@@ -133,16 +140,16 @@ export function SequenceStepperViewer({
             className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Reset</span>
+            <span>{t.stepper.reset}</span>
           </button>
         </div>
 
         <div className="flex items-center gap-2 text-xs text-slate-600">
           <span className="font-mono font-semibold text-slate-900 tabular-nums">
-            Passo {activeStep.order} / {steps.length}
+            {t.stepper.stepCounter(activeStep.order, steps.length)}
           </span>
           <span aria-hidden="true">·</span>
-          <span className={`font-medium ${phaseMeta.textClass}`}>{phaseMeta.label}</span>
+          <span className={`font-medium ${phaseMeta.textClass}`}>{phaseLabel}</span>
         </div>
       </div>
 
@@ -171,7 +178,9 @@ export function SequenceStepperViewer({
                         : 'border-slate-200 bg-white/80 opacity-80'
                     }`}
                   >
-                    <div className={`font-mono text-[11px] font-semibold truncate ${isActive ? 'text-slate-900' : 'text-slate-700'}`}>
+                    <div
+                      className={`font-mono text-[11px] font-semibold truncate ${isActive ? 'text-slate-900' : 'text-slate-700'}`}
+                    >
                       {p.label}
                     </div>
                     <div className={`mt-0.5 text-[10px] truncate ${layerStyle.tagText}`}>
@@ -180,10 +189,10 @@ export function SequenceStepperViewer({
                     {isActive && (
                       <div className="mt-1 text-[10px] font-semibold text-emerald-700">
                         {isCaller && isReceiver
-                          ? 'Self-call'
+                          ? t.stepper.selfCall
                           : isCaller
-                            ? 'Chiamante'
-                            : 'Destinatario'}
+                            ? t.stepper.caller
+                            : t.stepper.receiver}
                       </div>
                     )}
                   </div>
@@ -346,16 +355,16 @@ export function SequenceStepperViewer({
 
         {/* Active Step Concept & Source Deck */}
         <aside
-          aria-label="Dettaglio passo sequenza"
+          aria-label={t.stepper.stepDetailAria}
           className="flex flex-col border-t lg:border-t-0 lg:border-l border-slate-200 bg-white p-5 space-y-5"
         >
           <div>
             <div className="flex items-center gap-2 text-xs text-slate-500">
               <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                Step {String(activeStep.order).padStart(2, '0')}
+                {t.stepper.stepLabel} {String(activeStep.order).padStart(2, '0')}
               </span>
               <span aria-hidden="true">·</span>
-              <span className={`font-medium ${phaseMeta.textClass}`}>{phaseMeta.label}</span>
+              <span className={`font-medium ${phaseMeta.textClass}`}>{phaseLabel}</span>
             </div>
 
             <div className="mt-2.5 flex items-center gap-2 text-xs text-slate-700">
@@ -375,7 +384,7 @@ export function SequenceStepperViewer({
 
           <div>
             <h4 className="text-xs font-semibold text-slate-900 mb-1.5">
-              Spiegazione tecnica
+              {t.stepper.technicalExplanation}
             </h4>
             <p className="text-sm leading-relaxed text-slate-700">{activeStep.detail}</p>
           </div>
@@ -398,7 +407,7 @@ export function SequenceStepperViewer({
             <div>
               <h4 className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 mb-1.5">
                 <FileCode2 className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                <span>Riferimento sorgente QGIS</span>
+                <span>{t.stepper.sourceRef}</span>
               </h4>
               <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-800 break-all">
                 {activeStep.source_ref}
@@ -410,7 +419,7 @@ export function SequenceStepperViewer({
             <div>
               <h4 className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 mb-2">
                 <Code2 className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                <span>Classi coinvolte</span>
+                <span>{t.stepper.involvedClasses}</span>
               </h4>
               <div className="flex flex-wrap gap-1.5">
                 {activeStep.key_classes.map((cls) => (
@@ -430,7 +439,7 @@ export function SequenceStepperViewer({
           {/* Step progress bar */}
           <div className="mt-auto pt-3 border-t border-slate-100">
             <div className="flex items-center justify-between text-[11px] text-slate-500 mb-1.5">
-              <span>Avanzamento sequenza</span>
+              <span>{t.stepper.sequenceProgress}</span>
               <span className="font-mono tabular-nums">
                 {Math.round(((activeIndex + 1) / steps.length) * 100)}%
               </span>

@@ -154,3 +154,60 @@ export const EDGE_KIND_LABELS: Record<string, string> = {
   embeds: 'Incorpora',
   uses: 'Utilizza',
 };
+
+const EN_LAYER_LABELS: Record<ArchitectureLayer, string> = {
+  application: 'Application Hosts',
+  bridge: 'Bindings & Bridges',
+  ui: 'GUI Libraries',
+  domain: 'Analysis, Providers & Auth',
+  core: 'Headless Core Engine',
+  external: 'External Actors & Systems',
+};
+
+const EN_C4_TYPE_LABELS: Record<C4ElementType, string> = {
+  person: 'Person / Actor',
+  system: 'Software System',
+  system_ext: 'External System',
+  container: 'Container',
+  component: 'Component',
+  database: 'Database / Storage',
+};
+
+const EN_SEQUENCE_PHASE_LABELS: Record<SequenceStep['phase'], string> = {
+  bootstrap: 'Bootstrap',
+  profile: 'User Profile',
+  'core-init': 'Core Init',
+  'gui-init': 'GUI & Python Init',
+  runtime: 'Event Loop',
+  shutdown: 'Shutdown',
+};
+
+const EN_EDGE_KIND_LABELS: Record<string, string> = {
+  depends_on: 'Depends on',
+  calls: 'Calls',
+  syncs: 'Synchronizes',
+  loads: 'Loads at runtime',
+  embeds: 'Embeds',
+  uses: 'Uses',
+};
+
+export function getLayerLabel(layer: ArchitectureLayer, lang: 'it' | 'en' = 'it'): string {
+  return lang === 'en' ? EN_LAYER_LABELS[layer] : LAYER_STYLES[layer].label;
+}
+
+export function getC4TypeLabel(type: C4ElementType, lang: 'it' | 'en' = 'it'): string {
+  return lang === 'en' ? EN_C4_TYPE_LABELS[type] : C4_TYPE_LABELS[type];
+}
+
+export function getSequencePhaseLabel(
+  phase: SequenceStep['phase'],
+  lang: 'it' | 'en' = 'it',
+): string {
+  return lang === 'en' ? EN_SEQUENCE_PHASE_LABELS[phase] : SEQUENCE_PHASE_META[phase].label;
+}
+
+export function getEdgeKindLabel(kind: string, lang: 'it' | 'en' = 'it'): string {
+  return lang === 'en'
+    ? (EN_EDGE_KIND_LABELS[kind] ?? kind)
+    : (EDGE_KIND_LABELS[kind] ?? kind);
+}

@@ -1,0 +1,134 @@
+{
+  "schema_version": "1.0.0",
+  "id": "c4-l3-pyqgis-plugins",
+  "title": "QGIS — C4 Level 3: PyQGIS Bindings (SIP/PyQt6) & Plugin Architecture",
+  "subtitle": "sipify.py -> SIP 6 -> qgis._* modules pipeline, embedded qgispython bridge, QgisInterface (iface) contract, and plugin lifecycle",
+  "c4_level": "L3-Component",
+  "kind": "c4-graph",
+  "parent_diagram_id": "c4-l2-containers",
+  "chapter_ids": ["05-bindings-pyqgis-e-plugin"],
+  "available_views": [
+    { "id": "all", "label": "Full ecosystem", "description": "SIP generation + C++/Python Bridge + Desktop/Server Plugins" },
+    { "id": "sip", "label": "SIP / PyQt6 Pipeline", "description": "From annotated C++ headers to binary qgis._* modules and .pyi stubs" },
+    { "id": "plugins", "label": "Plugin Runtime & iface", "description": "QgsPluginRegistry, qgispython, qgis.utils, QgisInterface, and plugins" }
+  ],
+  "boundaries": [
+    { "id": "b-py-host", "label": "qgis_app & qgis_gui — C++ Host & iface Contract", "layer": "application" },
+    { "id": "b-py-bridge", "label": "src/python & python/ — Embedded Bridge & SIP Bindings", "layer": "bridge" },
+    { "id": "b-py-core", "label": "src/core, gui, analysis, 3d, server — C++ Headers & Libraries", "layer": "core" }
+  ],
+  "nodes": [
+    {
+      "id": "p-plugin-reg",
+      "label": "QgsPluginRegistry",
+      "c4_type": "component",
+      "layer": "application",
+      "boundary_id": "b-py-host",
+      "technology": "src/app/qgspluginregistry.h",
+      "description": "Manages loading, version compatibility checks, and unloading of both C++ plugins (QLibrary) and Python plugins.",
+      "qgis_paths": ["src/app/qgspluginregistry.h"],
+      "related_classes": ["QgsPluginRegistry", "QgisApp"],
+      "chapter_ids": ["05-bindings-pyqgis-e-plugin"],
+      "views": ["all", "plugins"]
+    },
+    {
+      "id": "p-iface",
+      "label": "QgisInterface / QgisAppInterface",
+      "c4_type": "component",
+      "layer": "application",
+      "boundary_id": "b-py-host",
+      "technology": "src/gui/qgisinterface.h",
+      "description": "Abstract contract (iface) exposing canvas, menus, toolbars, messageBar, and QgisApp actions to plugins.",
+      "qgis_paths": ["src/gui/qgisinterface.h"],
+      "related_classes": ["QgisInterface"],
+      "chapter_ids": ["05-bindings-pyqgis-e-plugin"],
+      "views": ["all", "plugins"]
+    },
+    {
+      "id": "p-qgispython",
+      "label": "qgispython (QgsPythonUtilsImpl)",
+      "c4_type": "component",
+      "layer": "bridge",
+      "boundary_id": "b-py-bridge",
+      "technology": "CPython C API (loaded via QLibrary)",
+      "description": "Dynamic library in src/python/ that starts CPython, manages the GIL, executes PYQGIS_STARTUP, and drives qgis.utils.",
+      "qgis_paths": ["src/python/qgispython.cpp", "src/python/qgspythonutilsimpl.cpp"],
+      "related_classes": ["QgsPythonUtilsImpl"],
+      "chapter_ids": ["05-bindings-pyqgis-e-plugin"],
+      "views": ["all", "plugins"]
+    },
+    {
+      "id": "p-utils",
+      "label": "qgis.utils (python/utils.py)",
+      "c4_type": "component",
+      "layer": "bridge",
+      "boundary_id": "b-py-bridge",
+      "technology": "Python Runtime Manager",
+      "description": "Wraps iface via initInterface(ptr), installs exception hooks, and orchestrates loadPlugin/startPlugin/unloadPlugin.",
+      "qgis_paths": ["python/utils.py"],
+      "chapter_ids": ["05-bindings-pyqgis-e-plugin"],
+      "views": ["all", "plugins"]
+    },
+    {
+      "id": "p-plugins",
+      "label": "Python & C++ Plugins",
+      "c4_type": "component",
+      "layer": "bridge",
+      "boundary_id": "b-py-bridge",
+      "technology": "classFactory(iface) / initGui() / unload()",
+      "description": "Core plugins (processing, db_manager, MetaSearch...) and third-party Desktop or Server (serverClassFactory) plugins.",
+      "qgis_paths": ["python/plugins/", "src/plugins/"],
+      "metrics": { "core_python_files": 274, "cpp_plugin_files": 61 },
+      "chapter_ids": ["05-bindings-pyqgis-e-plugin"],
+      "views": ["all", "plugins"]
+    },
+    {
+      "id": "p-sipify",
+      "label": "scripts/sipify.py",
+      "c4_type": "component",
+      "layer": "bridge",
+      "boundary_id": "b-py-bridge",
+      "technology": "Python Code Generator",
+      "description": "Automatically generates 1,565 .sip files from annotated C++ headers (SIP_SKIP, SIP_FACTORY, SIP_TRANSFER).",
+      "qgis_paths": ["scripts/sipify.py"],
+      "chapter_ids": ["05-bindings-pyqgis-e-plugin"],
+      "views": ["all", "sip"]
+    },
+    {
+      "id": "p-sip-modules",
+      "label": "SIP / PyQt6 Modules (qgis._* + .pyi)",
+      "c4_type": "component",
+      "layer": "bridge",
+      "boundary_id": "b-py-bridge",
+      "technology": "SIP 6 + PyQt-builder",
+      "description": "Compiles binary extensions qgis._core, _gui, _analysis, _3d, _server and generates typed .pyi stubs.",
+      "qgis_paths": ["python/CMakeLists.txt", "python/PyQt6/"],
+      "metrics": { "sip_files": 1565, "py_files": 1486 },
+      "chapter_ids": ["05-bindings-pyqgis-e-plugin"],
+      "views": ["all", "sip", "plugins"]
+    },
+    {
+      "id": "p-cpp-libs",
+      "label": "QGIS C++ Headers & Libraries",
+      "c4_type": "component",
+      "layer": "core",
+      "boundary_id": "b-py-core",
+      "technology": "qgis_core / gui / analysis / 3d / server",
+      "description": "Headers annotated with qgis_sip.h macros and shared libraries linked by the binary SIP extension modules.",
+      "qgis_paths": ["src/core/", "src/gui/", "src/analysis/", "src/3d/", "src/server/"],
+      "chapter_ids": ["05-bindings-pyqgis-e-plugin"],
+      "views": ["all", "sip"]
+    }
+  ],
+  "edges": [
+    { "id": "pe1", "source": "p-cpp-libs", "target": "p-sipify", "label": "C++ headers with SIP_* macros", "kind": "uses", "views": ["all", "sip"] },
+    { "id": "pe2", "source": "p-sipify", "target": "p-sip-modules", "label": "Generates .sip files", "kind": "calls", "views": ["all", "sip"] },
+    { "id": "pe3", "source": "p-sip-modules", "target": "p-cpp-libs", "label": "Wraps & links C++ API", "technology": "SIP ABI 13.9", "kind": "calls", "views": ["all", "sip"] },
+    { "id": "pe4", "source": "p-plugin-reg", "target": "p-qgispython", "label": "loadPythonPlugin / unload", "kind": "calls", "views": ["all", "plugins"] },
+    { "id": "pe5", "source": "p-plugin-reg", "target": "p-plugins", "label": "Loads C++ plugins via QLibrary", "kind": "loads", "views": ["all", "plugins"] },
+    { "id": "pe6", "source": "p-qgispython", "target": "p-utils", "label": "Initializes & calls Python funcs", "kind": "calls", "views": ["all", "plugins"] },
+    { "id": "pe7", "source": "p-iface", "target": "p-utils", "label": "initInterface(pointer) -> iface", "kind": "uses", "views": ["all", "plugins"] },
+    { "id": "pe8", "source": "p-utils", "target": "p-plugins", "label": "classFactory(iface) -> initGui()", "kind": "loads", "views": ["all", "plugins"] },
+    { "id": "pe9", "source": "p-plugins", "target": "p-sip-modules", "label": "Imports qgis.core / gui / analysis", "kind": "calls", "views": ["all", "plugins"] }
+  ]
+}

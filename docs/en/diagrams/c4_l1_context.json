@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0.0",
+  "id": "c4-l1-context",
+  "title": "QGIS — C4 Level 1: System Context",
+  "subtitle": "Actors, the QGIS platform, and the external geospatial systems and data sources it interacts with",
+  "c4_level": "L1-Context",
+  "kind": "c4-graph",
+  "parent_diagram_id": null,
+  "chapter_ids": ["01-panoramica-repository"],
+  "available_views": [
+    { "id": "all", "label": "Full context", "description": "Show all actors and external systems" },
+    { "id": "desktop", "label": "Desktop flow", "description": "GIS analyst + QGIS Desktop + local and remote data sources" },
+    { "id": "headless", "label": "Server / CLI flow", "description": "OGC clients / headless CLI automation without UI" }
+  ],
+  "boundaries": [
+    {
+      "id": "b-actors",
+      "label": "Actors",
+      "layer": "external",
+      "description": "End users, plugin developers, and automated clients"
+    },
+    {
+      "id": "b-qgis-system",
+      "label": "QGIS System",
+      "layer": "core",
+      "description": "Open-source GIS platform (click to drill down to C4 L2 Containers)"
+    },
+    {
+      "id": "b-external-data",
+      "label": "External Data Sources & Services",
+      "layer": "external",
+      "description": "Spatial files, databases, OGC web services, and plugin repositories"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "gis-user",
+      "label": "GIS Analyst / Cartographer",
+      "c4_type": "person",
+      "layer": "external",
+      "boundary_id": "b-actors",
+      "description": "Creates 2D/3D maps, edits spatial data, runs analyses, and builds print layouts through QGIS Desktop.",
+      "views": ["all", "desktop"]
+    },
+    {
+      "id": "py-dev",
+      "label": "PyQGIS / CLI Developer",
+      "c4_type": "person",
+      "layer": "external",
+      "boundary_id": "b-actors",
+      "description": "Writes Python plugins, standalone PyQGIS scripts, or batch processing pipelines via qgis_process.",
+      "views": ["all", "desktop", "headless"]
+    },
+    {
+      "id": "web-client",
+      "label": "Web Clients / Remote GIS",
+      "c4_type": "system_ext",
+      "layer": "external",
+      "boundary_id": "b-actors",
+      "technology": "HTTP / WMS / WFS / OGC API",
+      "description": "Web applications (e.g. Leaflet, OpenLayers, remote GIS clients) consuming maps and features published by QGIS Server.",
+      "views": ["all", "headless"]
+    },
+    {
+      "id": "qgis-platform",
+      "label": "QGIS Platform (4.5.0 Master)",
+      "c4_type": "system",
+      "layer": "core",
+      "boundary_id": "b-qgis-system",
+      "technology": "C++20 / Qt 6 / PyQt6",
+      "description": "Complete GIS ecosystem: Desktop, OGC Server, qgis_process CLI, and C++/Python libraries. Click to explore Containers (C4 L2).",
+      "qgis_paths": ["CMakeLists.txt", "src/", "python/"],
+      "chapter_ids": ["01-panoramica-repository", "02-avvio-e-fondamenti-core"],
+      "drill_down_diagram_id": "c4-l2-containers",
+      "views": ["all", "desktop", "headless"]
+    },
+    {
+      "id": "local-files",
+      "label": "Geospatial Files & Projects",
+      "c4_type": "database",
+      "layer": "external",
+      "boundary_id": "b-external-data",
+      "technology": "GeoPackage, GeoTIFF, Shapefile, LAS/LAZ, NetCDF, .qgs/.qgz",
+      "description": "Local vector, raster, mesh, and point cloud datasets alongside QGIS project files.",
+      "views": ["all", "desktop", "headless"]
+    },
+    {
+      "id": "spatial-dbs",
+      "label": "Spatial Databases",
+      "c4_type": "database",
+      "layer": "external",
+      "boundary_id": "b-external-data",
+      "technology": "PostGIS, SpatiaLite, MSSQL, Oracle, SAP HANA",
+      "description": "Relational databases with spatial extensions queried by dedicated QGIS data providers.",
+      "views": ["all", "desktop", "headless"]
+    },
+    {
+      "id": "ogc-services",
+      "label": "Geospatial Web Services",
+      "c4_type": "system_ext",
+      "layer": "external",
+      "boundary_id": "b-external-data",
+      "technology": "WMS, WFS, WCS, ArcGIS REST, Vector Tiles, STAC, SensorThings",
+      "description": "Remote services consumed as live map layers or data catalogs inside QGIS.",
+      "views": ["all", "desktop", "headless"]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-user-qgis",
+      "source": "gis-user",
+      "target": "qgis-platform",
+      "label": "Uses 2D/3D Desktop UI",
+      "kind": "uses",
+      "views": ["all", "desktop"]
+    },
+    {
+      "id": "e-dev-qgis",
+      "source": "py-dev",
+      "target": "qgis-platform",
+      "label": "Extends with plugins or automates via CLI/PyQGIS",
+      "technology": "Python / PyQt6 / CLI",
+      "kind": "uses",
+      "views": ["all", "desktop", "headless"]
+    },
+    {
+      "id": "e-web-qgis",
+      "source": "web-client",
+      "target": "qgis-platform",
+      "label": "Requests OGC maps & data",
+      "technology": "FastCGI / WMS / WFS / OGC API",
+      "kind": "calls",
+      "views": ["all", "headless"]
+    },
+    {
+      "id": "e-qgis-files",
+      "source": "qgis-platform",
+      "target": "local-files",
+      "label": "Reads & writes datasets and projects",
+      "technology": "GDAL / OGR / MDAL / PDAL",
+      "kind": "uses",
+      "views": ["all", "desktop", "headless"]
+    },
+    {
+      "id": "e-qgis-dbs",
+      "source": "qgis-platform",
+      "target": "spatial-dbs",
+      "label": "Queries & edits spatial tables",
+      "technology": "SQL / libpq / SQLite / ODBC",
+      "kind": "uses",
+      "views": ["all", "desktop", "headless"]
+    },
+    {
+      "id": "e-qgis-ogc",
+      "source": "qgis-platform",
+      "target": "ogc-services",
+      "label": "Consumes remote layers & catalogs",
+      "technology": "HTTPS / QgsNetworkAccessManager",
+      "kind": "calls",
+      "views": ["all", "desktop", "headless"]
+    }
+  ]
+}

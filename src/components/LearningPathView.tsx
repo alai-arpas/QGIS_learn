@@ -10,7 +10,9 @@ import {
   GitBranch,
   Layers,
 } from 'lucide-react';
-import { getDiagramShortLabel, manifest, officialResourcesMarkdown } from '../data/content';
+import { useLanguage } from '../contexts/LanguageContext';
+import { getDiagramShortLabel } from '../data/content';
+import { formatSkillLevel } from '../utils/i18n';
 import { parseOfficialResources } from '../utils/resources';
 import {
   computeCompletionPercent,
@@ -37,6 +39,9 @@ export function LearningPathView({
   onNavigateTab,
   onOpenExport,
 }: LearningPathViewProps) {
+  const { lang, t, content } = useLanguage();
+  const { manifest, officialResourcesMarkdown } = content;
+  const lp = t.learningPath;
   const [diagramFilter, setDiagramFilter] = useState<DiagramFilter>('all');
   const savedNotesCount = countSavedNotes(progress);
 
@@ -49,16 +54,20 @@ export function LearningPathView({
     manifest.flashcards.length,
   );
 
-  const chapterTitleById = new Map<string, string>([
-    ...manifest.chapters.map((c) => [c.id, `0${c.order}. ${c.title}`] as [string, string]),
-    ...manifest.planned_chapters.map(
-      (c) => [c.id, `0${c.order}. ${c.title}`] as [string, string],
-    ),
-  ]);
+  const chapterTitleById = useMemo(
+    () =>
+      new Map<string, string>([
+        ...manifest.chapters.map((c) => [c.id, `0${c.order}. ${c.title}`] as [string, string]),
+        ...manifest.planned_chapters.map(
+          (c) => [c.id, `0${c.order}. ${c.title}`] as [string, string],
+        ),
+      ]),
+    [manifest.chapters, manifest.planned_chapters],
+  );
 
   const resourceCategories = useMemo(
     () => parseOfficialResources(officialResourcesMarkdown),
-    [],
+    [officialResourcesMarkdown],
   );
   const totalResources = useMemo(
     () => resourceCategories.reduce((sum, c) => sum + c.items.length, 0),
@@ -88,7 +97,7 @@ export function LearningPathView({
       default:
         return manifest.diagrams;
     }
-  }, [diagramFilter]);
+  }, [diagramFilter, manifest.diagrams]);
 
   return (
     <div className="space-y-10">
@@ -106,15 +115,19 @@ export function LearningPathView({
           </div>
 
           <h1 className="mt-3 font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 leading-tight">
-            Studio guidato dell&apos;architettura interna di QGIS
+            {lp.heroTitle}
           </h1>
 
           <p className="mt-3 text-base leading-relaxed text-slate-600">
-            Percorso completo in {manifest.chapters.length} capitoli: da{' '}
+            {lp.heroLeadPrefix} {manifest.chapters.length} {lp.heroLeadMiddle}{' '}
             <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm text-slate-800">
               main.cpp
             </code>{' '}
-            e <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm text-slate-800">qgis_core</code> fino a Data Provider, Rendering 2D/PAL, PyQGIS, Processing, 3D, Server e Build CMake/CTest.
+            {lp.heroLeadAnd}{' '}
+            <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm text-slate-800">
+              qgis_core
+            </code>{' '}
+            {lp.heroLeadSuffix}
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -123,7 +136,7 @@ export function LearningPathView({
               onClick={() => onOpenDiagram('c4-l2-containers')}
               className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
             >
-              <span>Esplora Diagrammi C4</span>
+              <span>{lp.ctaDiagrams}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
 
@@ -133,7 +146,7 @@ export function LearningPathView({
               className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             >
               <BookOpen className="h-4 w-4 text-slate-500" aria-hidden="true" />
-              <span>Leggi Capitolo 01</span>
+              <span>{lp.ctaChapter1}</span>
             </button>
 
             <button
@@ -143,7 +156,7 @@ export function LearningPathView({
             >
               <Download className="h-4 w-4 text-emerald-700" aria-hidden="true" />
               <span>
-                Note &amp; Esporta
+                {lp.ctaNotesExport}
                 {savedNotesCount > 0 ? ` (${savedNotesCount})` : ''}
               </span>
             </button>
@@ -153,7 +166,7 @@ export function LearningPathView({
         {/* Full-width 4-column Progress & Dataset Strip */}
         <div className="mt-8 grid grid-cols-2 gap-4 border-t border-slate-200 pt-6 lg:grid-cols-4">
           <div>
-            <div className="text-xs text-slate-500">Capitoli completati</div>
+            <div className="text-xs text-slate-500">{lp.statChapters}</div>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
                 {completedCount}/{manifest.chapters.length}
@@ -165,35 +178,35 @@ export function LearningPathView({
           </div>
 
           <div>
-            <div className="text-xs text-slate-500">Diagrammi C4 &amp; Sequenze</div>
+            <div className="text-xs text-slate-500">{lp.statDiagrams}</div>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
                 {manifest.diagrams.length}
               </span>
-              <span className="text-xs text-slate-500">L1 → L3 interattivi</span>
+              <span className="text-xs text-slate-500">{lp.statDiagramsHint}</span>
             </div>
           </div>
 
           <div>
-            <div className="text-xs text-slate-500">Moduli e Classi indicizzati</div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
-                {manifest.modules.length} / {manifest.classes.length}
+            <div className="text-xs text-slate-500">{lp.statModulesClasses}</div>
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="font-mono text-2xl font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                {manifest.modules.length}/{manifest.classes.length}
               </span>
               <button
                 type="button"
                 onClick={() => onNavigateTab('explorer')}
                 className="text-xs font-medium text-emerald-700 hover:underline whitespace-nowrap"
               >
-                Esplora
+                {lp.statExplore}
               </button>
             </div>
           </div>
 
           <div>
-            <div className="text-xs text-slate-500">Flashcard padroneggiate</div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
+            <div className="text-xs text-slate-500">{lp.statFlashcards}</div>
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="font-mono text-2xl font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                 {progress.masteredFlashcardIds.length}/{manifest.flashcards.length}
               </span>
               <button
@@ -201,7 +214,7 @@ export function LearningPathView({
                 onClick={() => onNavigateTab('review')}
                 className="font-mono text-xs text-emerald-700 hover:underline tabular-nums whitespace-nowrap"
               >
-                {flashcardPct}% · Ripassa
+                {flashcardPct}% · {lp.statReview}
               </button>
             </div>
           </div>
@@ -210,31 +223,32 @@ export function LearningPathView({
 
       {/* Interactive Diagrams Quick Access */}
       <section aria-labelledby="diagrams-heading" className="space-y-4">
-        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
             <h2
               id="diagrams-heading"
               className="font-display text-xl font-semibold text-slate-900"
             >
-              Architettura Interattiva C4 e Sequenze
+              {lp.diagramsHeading}
             </h2>
             <p className="mt-0.5 text-sm text-slate-600">
-              Naviga dai contesti esterni fino ai componenti interni di{' '}
-              <code className="font-mono text-xs text-slate-800">qgis_core</code>, rendering parallelo, PyQGIS, Processing, 3D, Server e Build/Test.
+              {lp.diagramsSubtitleBefore}{' '}
+              <code className="font-mono text-xs text-slate-800">qgis_core</code>
+              {lp.diagramsSubtitleAfter}
             </p>
           </div>
 
           <div
             role="group"
-            aria-label="Filtra diagrammi per categoria"
-            className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-slate-200/70 p-1 self-start"
+            aria-label={lp.diagramFilterAria}
+            className="inline-flex flex-wrap sm:flex-nowrap items-center gap-1 rounded-lg bg-slate-200/70 p-1 self-start shrink-0"
           >
             {(
               [
-                { id: 'all', label: `Tutti (${manifest.diagrams.length})` },
-                { id: 'overview', label: `L1–L2 (${overviewCount})` },
-                { id: 'components', label: `L3 Componenti (${componentCount})` },
-                { id: 'sequence', label: `Sequenze (${sequenceCount})` },
+                { id: 'all', label: `${lp.filterAll} (${manifest.diagrams.length})` },
+                { id: 'overview', label: `${lp.filterOverview} (${overviewCount})` },
+                { id: 'components', label: `${lp.filterComponents} (${componentCount})` },
+                { id: 'sequence', label: `${lp.filterSequence} (${sequenceCount})` },
               ] as const
             ).map((opt) => (
               <button
@@ -268,7 +282,7 @@ export function LearningPathView({
                     {entry.c4_level}
                   </span>
                   <span>
-                    {entry.kind === 'sequence-flow' ? 'Stepper' : 'Grafo C4'}
+                    {entry.kind === 'sequence-flow' ? lp.badgeStepper : lp.badgeC4Graph}
                   </span>
                 </div>
                 <h3 className="mt-2 font-display text-sm font-semibold text-slate-900 group-hover:text-emerald-800 leading-snug">
@@ -279,7 +293,7 @@ export function LearningPathView({
                 </p>
               </div>
               <div className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                <span>Apri diagramma</span>
+                <span>{lp.openDiagram}</span>
                 <ArrowRight
                   className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                   aria-hidden="true"
@@ -298,14 +312,12 @@ export function LearningPathView({
               id="chapters-heading"
               className="font-display text-xl font-semibold text-slate-900"
             >
-              Mappa del Percorso — Tutti gli {manifest.chapters.length} Capitoli
+              {lp.chaptersHeadingPrefix} {manifest.chapters.length} {lp.chaptersHeadingSuffix}
             </h2>
-            <p className="mt-0.5 text-sm text-slate-600">
-              Lo stato di completamento viene salvato automaticamente nel browser.
-            </p>
+            <p className="mt-0.5 text-sm text-slate-600">{lp.chaptersSubtitle}</p>
           </div>
           <div className="font-mono text-xs text-slate-500 tabular-nums">
-            {completedCount} di {manifest.chapters.length} studiati
+            {lp.studiedCounter(completedCount, manifest.chapters.length)}
           </div>
         </div>
 
@@ -321,12 +333,16 @@ export function LearningPathView({
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                       <span className="font-mono font-semibold text-slate-900">
-                        Capitolo 0{chapter.order}
+                        {lp.chapterPrefix} 0{chapter.order}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span className="capitalize">Livello {chapter.level}</span>
+                      <span>
+                        {lp.levelPrefix} {formatSkillLevel(chapter.level, lang)}
+                      </span>
                       <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">{chapter.estimated_minutes} min</span>
+                      <span className="tabular-nums">
+                        {chapter.estimated_minutes} {lp.minutesShort}
+                      </span>
                     </div>
 
                     <button
@@ -335,8 +351,8 @@ export function LearningPathView({
                       aria-pressed={isCompleted}
                       aria-label={
                         isCompleted
-                          ? `Rimuovi completamento per Capitolo 0${chapter.order}`
-                          : `Segna Capitolo 0${chapter.order} come completato`
+                          ? lp.unmarkCompleteAria(chapter.order)
+                          : lp.markCompleteAria(chapter.order)
                       }
                       className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                         isCompleted
@@ -349,7 +365,7 @@ export function LearningPathView({
                       ) : (
                         <Circle className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                       )}
-                      <span>{isCompleted ? 'Completato' : 'Segna completato'}</span>
+                      <span>{isCompleted ? lp.completed : lp.markComplete}</span>
                     </button>
                   </div>
 
@@ -362,7 +378,7 @@ export function LearningPathView({
 
                   {chapter.prerequisites.length > 0 && (
                     <div className="mt-3 text-xs text-slate-500">
-                      <span className="font-medium text-slate-700">Prerequisiti:</span>{' '}
+                      <span className="font-medium text-slate-700">{lp.prerequisites}</span>{' '}
                       {chapter.prerequisites
                         .map((id) => chapterTitleById.get(id) ?? id)
                         .join(', ')}
@@ -370,7 +386,7 @@ export function LearningPathView({
                   )}
 
                   <div className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
-                    <span className="font-medium text-slate-700">Classi chiave:</span>{' '}
+                    <span className="font-medium text-slate-700">{lp.keyClasses}</span>{' '}
                     <span className="font-mono text-slate-600">
                       {chapter.key_classes.slice(0, 5).join(', ')}
                       {chapter.key_classes.length > 5
@@ -387,7 +403,7 @@ export function LearningPathView({
                     className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
                   >
                     <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Leggi capitolo</span>
+                    <span>{lp.readChapter}</span>
                   </button>
 
                   {chapter.diagram_ids.map((diagId) => {
@@ -401,7 +417,7 @@ export function LearningPathView({
                         className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:border-emerald-600 hover:text-emerald-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                       >
                         <Layers className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                        <span>{getDiagramShortLabel(diag)}</span>
+                        <span>{getDiagramShortLabel(diag, lang)}</span>
                       </button>
                     );
                   })}
@@ -421,16 +437,19 @@ export function LearningPathView({
                 id="roadmap-heading"
                 className="font-display text-lg font-semibold text-slate-900"
               >
-                Roadmap dei Prossimi Capitoli
+                {lp.roadmapHeading}
               </h2>
               <p className="mt-0.5 text-sm text-slate-600">
-                Capitoli pianificati nel dataset{' '}
-                <code className="font-mono text-xs text-slate-700">manifest.json</code> con dipendenze didattiche.
+                {lp.roadmapSubtitleBefore}{' '}
+                <code className="font-mono text-xs text-slate-700">manifest.json</code>{' '}
+                {lp.roadmapSubtitleAfter}
               </p>
             </div>
             <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-500">
               <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{manifest.planned_chapters.length} in programma</span>
+              <span>
+                {manifest.planned_chapters.length} {lp.roadmapPlannedSuffix}
+              </span>
             </div>
           </div>
 
@@ -452,11 +471,11 @@ export function LearningPathView({
                   <div className="flex items-center gap-2 text-xs text-slate-500 shrink-0 pl-7 sm:pl-0">
                     <GitBranch className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                     <span>
-                      Prerequisito:{' '}
+                      {lp.roadmapPrereq}{' '}
                       {planned.prerequisites
                         .map((p) => {
                           const match = p.match(/^(\d+)/);
-                          return match ? `Cap. ${match[1]}` : p;
+                          return match ? `${lp.chapterAbbrev} ${match[1]}` : p;
                         })
                         .join(', ')}
                     </span>
@@ -475,14 +494,14 @@ export function LearningPathView({
                   id="resources-heading"
                   className="font-display text-xl font-semibold text-slate-900"
                 >
-                  Risorse Ufficiali e Documentazione di Riferimento
+                  {lp.resourcesHeading}
                 </h2>
                 <p className="mt-0.5 text-sm text-slate-600">
-                  {totalResources} link ufficiali curati da{' '}
+                  {totalResources} {lp.resourcesSubtitleBefore}{' '}
                   <code className="font-mono text-xs text-slate-700">
-                    docs/risorse_ufficiali.md
+                    {lp.resourcesFilePath}
                   </code>{' '}
-                  su QGIS, Qt 6, OSGeo e toolchain C++20.
+                  {lp.resourcesSubtitleAfter}
                 </p>
               </div>
               <button
@@ -490,7 +509,7 @@ export function LearningPathView({
                 onClick={() => onNavigateTab('resources')}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-900 hover:underline whitespace-nowrap"
               >
-                <span>Apri tutte le risorse</span>
+                <span>{lp.openAllResources}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
@@ -506,7 +525,7 @@ export function LearningPathView({
                   <div>
                     <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
                       <span className="font-mono font-medium text-emerald-800 tabular-nums">
-                        {cat.items.length} link
+                        {cat.items.length} {lp.linksSuffix}
                       </span>
                       <ExternalLink
                         className="h-3.5 w-3.5 text-slate-400 group-hover:text-emerald-700"
@@ -524,7 +543,7 @@ export function LearningPathView({
                     </p>
                   </div>
                   <div className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                    <span>Esplora categoria</span>
+                    <span>{lp.exploreCategory}</span>
                     <ArrowRight
                       className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                       aria-hidden="true"

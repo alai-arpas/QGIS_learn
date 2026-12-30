@@ -7,7 +7,8 @@ import {
   NotebookPen,
   X,
 } from 'lucide-react';
-import { getChapterShortLabel, manifest } from '../data/content';
+import { useLanguage } from '../contexts/LanguageContext';
+import { getChapterShortLabel } from '../data/content';
 import {
   downloadStudyProgressJson,
   downloadStudyProgressPdf,
@@ -33,6 +34,10 @@ export function StudyExportModal({
   onUpdateGeneralNotes,
   onUpdateChapterNote,
 }: StudyExportModalProps) {
+  const { lang, t, content } = useLanguage();
+  const { manifest } = content;
+  const em = t.exportModal;
+
   const [selectedNoteScope, setSelectedNoteScope] = useState<string>('general');
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
@@ -74,13 +79,13 @@ export function StudyExportModal({
   };
 
   const handleExportJson = () => {
-    const filename = downloadStudyProgressJson(progress, manifest);
-    setFeedbackMessage(`Esportazione JSON completata: ${filename}`);
+    const filename = downloadStudyProgressJson(progress, manifest, lang);
+    setFeedbackMessage(em.jsonFeedback(filename));
   };
 
   const handleExportPdf = () => {
-    const filename = downloadStudyProgressPdf(progress, manifest);
-    setFeedbackMessage(`Report PDF generato: ${filename}`);
+    const filename = downloadStudyProgressPdf(progress, manifest, lang);
+    setFeedbackMessage(em.pdfFeedback(filename));
   };
 
   return (
@@ -95,39 +100,34 @@ export function StudyExportModal({
         className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Header */}
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
           <div>
             <div className="flex items-center gap-2 text-xs font-medium text-emerald-800">
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Esportazione Locale</span>
+              <span>{em.badge}</span>
             </div>
             <h2
               id="export-modal-title"
               className="mt-0.5 font-display text-lg font-bold text-slate-900"
             >
-              Progressi e Note di Studio
+              {em.title}
             </h2>
-            <p className="mt-0.5 text-xs text-slate-600">
-              Salva i tuoi appunti nel browser ed esporta un backup strutturato JSON o un report PDF leggibile.
-            </p>
+            <p className="mt-0.5 text-xs text-slate-600">{em.subtitle}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Chiudi finestra esportazione"
+            aria-label={em.closeAria}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-          {/* Compact 3-Metric Summary */}
           <div className="grid grid-cols-3 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
             <div>
-              <div className="text-[11px] text-slate-500">Capitoli</div>
+              <div className="text-[11px] text-slate-500">{em.statChapters}</div>
               <div className="mt-0.5 font-mono text-lg font-semibold text-slate-900 tabular-nums">
                 {completedCount}/{manifest.chapters.length}
                 <span className="ml-1.5 text-xs font-normal text-emerald-700">
@@ -136,7 +136,7 @@ export function StudyExportModal({
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-slate-500">Flashcard</div>
+              <div className="text-[11px] text-slate-500">{em.statFlashcards}</div>
               <div className="mt-0.5 font-mono text-lg font-semibold text-slate-900 tabular-nums">
                 {masteredCount}/{manifest.flashcards.length}
                 <span className="ml-1.5 text-xs font-normal text-emerald-700">
@@ -145,14 +145,13 @@ export function StudyExportModal({
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-slate-500">Note salvate</div>
+              <div className="text-[11px] text-slate-500">{em.statNotes}</div>
               <div className="mt-0.5 font-mono text-lg font-semibold text-slate-900 tabular-nums">
                 {notesCount}
               </div>
             </div>
           </div>
 
-          {/* Study Notes Editor */}
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
@@ -160,7 +159,7 @@ export function StudyExportModal({
                 className="flex items-center gap-1.5 text-xs font-semibold text-slate-900"
               >
                 <NotebookPen className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-                <span>Appunti inclusi nell&apos;esportazione</span>
+                <span>{em.notesIncludedLabel}</span>
               </label>
 
               <select
@@ -170,13 +169,14 @@ export function StudyExportModal({
                 className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
               >
                 <option value="general">
-                  Note generali{progress.generalNotes.trim() ? ' •' : ''}
+                  {em.generalNotesOption}
+                  {progress.generalNotes.trim() ? ' •' : ''}
                 </option>
                 {manifest.chapters.map((ch) => {
                   const hasNote = Boolean(progress.chapterNotes[ch.id]?.trim());
                   return (
                     <option key={ch.id} value={ch.id}>
-                      0{ch.order}. {getChapterShortLabel(ch)}
+                      0{ch.order}. {getChapterShortLabel(ch, lang)}
                       {hasNote ? ' •' : ''}
                     </option>
                   );
@@ -191,14 +191,16 @@ export function StudyExportModal({
               onChange={(e) => handleNoteChange(e.target.value)}
               placeholder={
                 selectedNoteScope === 'general'
-                  ? 'Scrivi qui sintesi, domande aperte o collegamenti tra moduli QGIS...'
-                  : 'Scrivi qui gli appunti personali per questo capitolo...'
+                  ? em.generalPlaceholder
+                  : em.chapterPlaceholder
               }
               className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
             />
             <div className="flex items-center justify-between text-[11px] text-slate-500">
-              <span>Salvataggio automatico attivo nel browser</span>
-              <span className="font-mono tabular-nums">{currentNoteValue.length} caratteri</span>
+              <span>{em.autoSaveActive}</span>
+              <span className="font-mono tabular-nums">
+                {em.charsCount(currentNoteValue.length)}
+              </span>
             </div>
           </div>
 
@@ -213,14 +215,13 @@ export function StudyExportModal({
           )}
         </div>
 
-        {/* Export Actions Footer */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-6 py-4">
           <button
             type="button"
             onClick={onClose}
             className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
           >
-            Chiudi
+            {em.closeBtn}
           </button>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -230,7 +231,7 @@ export function StudyExportModal({
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             >
               <FileJson className="h-4 w-4 text-slate-600" aria-hidden="true" />
-              <span>Esporta JSON</span>
+              <span>{em.exportJsonBtn}</span>
             </button>
 
             <button
@@ -239,7 +240,7 @@ export function StudyExportModal({
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
             >
               <FileText className="h-4 w-4" aria-hidden="true" />
-              <span>Esporta PDF leggibile</span>
+              <span>{em.exportPdfBtn}</span>
             </button>
           </div>
         </div>
